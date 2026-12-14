@@ -3,7 +3,14 @@
 import Image from "next/image";
 import { motion, type Variants } from "motion/react";
 import { useEffect, useState } from "react";
-import type { Apartment } from "@/data/types";
+import type { Apartment, Place } from "@/data/types";
+import {
+  groupServices,
+  nearestService,
+  sectionNumbers,
+  shownServices,
+  telHref,
+} from "@/data/servicos";
 import { useLang } from "@/lib/i18n";
 import { CARD, LangToggle, Reveal, Rich, SectionHead, Steps, useCopy } from "@/components/ui";
 import { GuideVideo, Media } from "@/components/media";
@@ -759,7 +766,9 @@ export function Amenities({ ap }: { ap: Apartment }) {
   return (
     <section id="lazer" className="pt-[54px]">
       <Reveal>
-        <SectionHead n="6">{t({ pt: "Lazer", en: "Amenities", es: "Ocio" })}</SectionHead>
+        <SectionHead n={sectionNumbers(ap).amenities}>
+          {t({ pt: "Lazer", en: "Amenities", es: "Ocio" })}
+        </SectionHead>
         <Rich as="p" html={t(ap.amenities.sub)} className="mb-[22px] mt-2.5 text-[16px] text-soft" />
       </Reveal>
       <div className="grid grid-cols-2 gap-2.5">
@@ -879,7 +888,7 @@ export function Tourism({ ap }: { ap: Apartment }) {
   return (
     <PlaceCards
       id="turismo"
-      n="7"
+      n={sectionNumbers(ap).tourism}
       title={t({ pt: "Guia de Brasília", en: "Brasília Guide", es: "Guía de Brasilia" })}
       sub={t(ap.tourism.sub)}
       items={ap.tourism.items}
@@ -892,11 +901,192 @@ export function Dining({ ap }: { ap: Apartment }) {
   return (
     <PlaceCards
       id="comer"
-      n="8"
+      n={sectionNumbers(ap).dining}
       title={t({ pt: "Onde Comer", en: "Where to Eat", es: "Dónde comer" })}
       sub={t(ap.dining.sub)}
       items={ap.dining.items}
     />
+  );
+}
+
+/* ----------------------- SERVIÇOS POR PERTO --------------------- */
+
+type TxtL = { pt: string; en: string; es: string };
+
+/** "8 min a pé" / "8 min de carro" nos três idiomas. */
+function walkOrDrive(p: Place): TxtL | null {
+  if (typeof p.min !== "number") return null;
+  const car = p.mode === "car";
+  return {
+    pt: `${p.min} min ${car ? "de carro" : "a pé"}`,
+    en: `${p.min} min ${car ? "drive" : "walk"}`,
+    es: `${p.min} min ${car ? "en auto" : "a pie"}`,
+  };
+}
+
+function ServiceActions({ p, dark = true }: { p: Place; dark?: boolean }) {
+  const { t } = useLang();
+  const tel = telHref(p.tel);
+  if (!p.maps && !tel) return null;
+  const btn =
+    "inline-flex min-h-[44px] items-center rounded-full px-[18px] py-2.5 text-[13.5px] font-bold no-underline transition-transform active:scale-95";
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {p.maps && (
+        <a
+          href={mapsRoute(p.maps)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${btn} ${dark ? "bg-ink text-bg" : "bg-terra text-white"}`}
+        >
+          {t({ pt: "Como chegar ↗", en: "Directions ↗", es: "Cómo llegar ↗" })}
+        </a>
+      )}
+      {tel && (
+        <a href={tel} className={`${btn} border border-line bg-bg text-ink`}>
+          📞 {t({ pt: "Ligar", en: "Call", es: "Llamar" })}
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** Os selos "8 min a pé" e "24 horas" de um lugar. */
+function ServicePills({ p }: { p: Place }) {
+  const { t } = useLang();
+  const when = walkOrDrive(p);
+  if (!when && !p.h24) return null;
+  return (
+    <span className="inline-flex flex-wrap gap-1.5">
+      {when && (
+        <span className="rounded-full bg-terra-soft px-2.5 py-1 text-[12px] font-bold text-terra">
+          {t(when)}
+        </span>
+      )}
+      {p.h24 && (
+        <span className="rounded-full bg-coffee px-2.5 py-1 text-[12px] font-bold text-white">
+          {t({ pt: "24 horas", en: "Open 24h", es: "24 horas" })}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function Services({ ap }: { ap: Apartment }) {
+  const { t } = useLang();
+  const items = shownServices(ap.services?.items);
+  if (items.length === 0) return null;
+
+  const urgent = nearestService(items, "saude");
+  const urgentWhen = urgent ? walkOrDrive(urgent) : null;
+  const groups = groupServices(items).filter((g) => g.category.id !== "saude" || g.items.length > 1);
+  const sub = ap.services?.sub;
+  const hasSub = !!sub?.pt.trim();
+
+  return (
+    <section id="servicos" className="pt-[54px]">
+      <Reveal>
+        <SectionHead n={sectionNumbers(ap).services}>
+          {t({ pt: "Serviços por perto", en: "Nearby essentials", es: "Servicios cercanos" })}
+        </SectionHead>
+        {sub && hasSub ? (
+          <Rich as="p" html={t(sub)} className="mb-[22px] mt-2.5 text-[16px] text-soft" />
+        ) : (
+          <p className="mb-[22px] mt-2.5 text-[16px] text-soft">
+            {t({
+              pt: "Toque no que você precisa. Cada item já mostra o lugar mais perto.",
+              en: "Tap what you need. Each item already shows the closest place.",
+              es: "Toca lo que necesitas. Cada ítem ya muestra el lugar más cercano.",
+            })}
+          </p>
+        )}
+      </Reveal>
+
+      {urgent && (
+        <Reveal>
+          <div className="mb-3.5 rounded-[20px] border border-[rgb(168_69_46/0.25)] bg-terra-soft p-[16px_18px_18px]">
+            <b className="flex items-center gap-2 text-[17px] text-coffee">
+              <span className="text-[22px]">🚑</span>
+              {t({
+                pt: "Precisa de atendimento médico?",
+                en: "Need medical care?",
+                es: "¿Necesitas atención médica?",
+              })}
+            </b>
+            <p className="mt-1.5 text-[14.5px] leading-[1.45] text-ink">
+              {t({
+                pt: `O pronto atendimento mais perto é ${urgent.title}${urgentWhen ? `, a ${urgentWhen.pt}` : ""}. Em emergência, ligue 192 (SAMU).`,
+                en: `The closest urgent care is ${urgent.title}${urgentWhen ? `, a ${urgentWhen.en}` : ""}. In an emergency, call 192 (SAMU).`,
+                es: `La urgencia más cercana es ${urgent.title}${urgentWhen ? `, a ${urgentWhen.es}` : ""}. En una emergencia, llama al 192 (SAMU).`,
+              })}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {urgent.maps && (
+                <a
+                  href={mapsRoute(urgent.maps)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center rounded-full bg-terra px-[18px] py-2.5 text-[13.5px] font-bold text-white no-underline transition-transform active:scale-95"
+                >
+                  {t({ pt: "Como chegar ↗", en: "Directions ↗", es: "Cómo llegar ↗" })}
+                </a>
+              )}
+              <a
+                href="tel:192"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-[rgb(168_69_46/0.35)] bg-card px-[18px] py-2.5 text-[13.5px] font-bold text-terra no-underline transition-transform active:scale-95"
+              >
+                📞 {t({ pt: "Ligar 192 · SAMU", en: "Call 192 · SAMU", es: "Llamar 192 · SAMU" })}
+              </a>
+            </div>
+          </div>
+        </Reveal>
+      )}
+
+      {groups.map(({ category, items: places }) => {
+        const nearest = places[0];
+        const nearestWhen = walkOrDrive(nearest);
+        return (
+          <Reveal key={category.id}>
+            <details className="group mb-2.5 overflow-hidden rounded-[18px] border border-line bg-card">
+              <summary className="flex cursor-pointer list-none items-center gap-3 p-[16px_18px] [&::-webkit-details-marker]:hidden">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-terra-soft text-[22px]">
+                  {category.icon}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-[20px] font-normal leading-[1.2]">
+                    {t(category.name)}
+                  </span>
+                  <span className="mt-0.5 block text-[13.5px] leading-[1.35] text-soft">
+                    {t({ pt: "Mais perto", en: "Closest", es: "Más cerca" })}: {nearest.title}
+                    {nearestWhen ? ` · ${t(nearestWhen)}` : ""}
+                  </span>
+                </span>
+                <span className="text-[14px] text-terra transition-transform group-open:rotate-180">
+                  ▼
+                </span>
+              </summary>
+              <div className="border-t border-line px-[18px] pb-4">
+                {places.map((p, i) => (
+                  <div key={p.id ?? i} className={i > 0 ? "mt-3.5 border-t border-line pt-3.5" : "pt-3.5"}>
+                    <b className="block text-[16px] leading-[1.3]">{p.title}</b>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                      <ServicePills p={p} />
+                      {!p.h24 && p.hours?.pt.trim() && (
+                        <span className="text-[13.5px] text-soft">🕐 {t(p.hours)}</span>
+                      )}
+                    </div>
+                    {p.text.pt.trim() && (
+                      <Rich as="p" html={t(p.text)} className="mt-1.5 text-[14px] leading-[1.45] text-soft" />
+                    )}
+                    <ServiceActions p={p} />
+                  </div>
+                ))}
+              </div>
+            </details>
+          </Reveal>
+        );
+      })}
+    </section>
   );
 }
 
