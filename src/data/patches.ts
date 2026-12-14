@@ -66,6 +66,7 @@ export type PatchSource = {
   overrideAmenities?: AmenitiesValue;
   overrideTourism?: PlacesValue;
   overrideDining?: PlacesValue;
+  overrideServices?: PlacesValue;
   checkinOverride?: CheckinValue;
   checkoutOverride?: CheckoutValue;
   /** Ajustes já gravados neste apartamento (pra não perder traduções ao salvar). */
@@ -114,6 +115,10 @@ export function overlayWithPatches(
       sub: building.dining.sub,
       items: mergeItems(building.dining.items, patches.dining, placeId),
     },
+    services: {
+      sub: building.services.sub,
+      items: mergeItems(building.services.items, patches.services, placeId),
+    },
     checkin: {
       sub: ci.sub,
       cards: mergeItems(ci.cards, patches.checkin, cardId),
@@ -158,6 +163,10 @@ export function editorValues(
     dining: placesFromContent({
       sub: building.dining.sub,
       items: mergeItems(building.dining.items, p.dining, placeId),
+    }),
+    services: placesFromContent({
+      sub: building.services.sub,
+      items: mergeItems(building.services.items, p.services, placeId),
     }),
     checkin: checkinFromContent({
       sub: ci.sub,
@@ -227,6 +236,14 @@ export function buildItemPatches(
       src.overrideDining.items,
       placeToContent,
       src.previousPatches?.dining,
+    );
+  }
+  if (o.services && src.overrideServices) {
+    patches.services = diffItems(
+      placesFromContent(building.services).items,
+      src.overrideServices.items,
+      placeToContent,
+      src.previousPatches?.services,
     );
   }
   if (src.checkinOverride) {

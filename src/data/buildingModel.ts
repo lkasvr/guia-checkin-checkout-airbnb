@@ -1,4 +1,4 @@
-import type { Apartment, BuildingInfo, ItemPatches, L } from "@/data/types";
+import type { Apartment, BuildingInfo, ItemPatches, L, ServicesSection } from "@/data/types";
 
 const t = (pt: string): L => ({ pt, en: pt });
 
@@ -9,6 +9,8 @@ export type BuildingTemplate = {
   amenities: Apartment["amenities"];
   tourism: Apartment["tourism"];
   dining: Apartment["dining"];
+  /** Serviços por perto: vêm de `location.services` (ver `BuildingInfo`). */
+  services: ServicesSection;
   checkinTemplate: Apartment["checkin"];
   checkoutTemplate: NonNullable<Apartment["checkout"]>;
   /** Endereço/mapa + telefone da portaria e códigos do interfone. */
@@ -29,6 +31,7 @@ export type ApartmentOverrides = {
   amenities?: boolean;
   tourism?: boolean;
   dining?: boolean;
+  services?: boolean;
   patches?: ItemPatches;
 };
 
@@ -46,8 +49,10 @@ export function toBuildingTemplate(row: {
   checkoutTemplate: unknown;
   location?: unknown;
 }): BuildingTemplate {
+  const location = (row.location as BuildingInfo | null | undefined) ?? null;
   return {
-    location: (row.location as BuildingInfo | null | undefined) ?? null,
+    location,
+    services: location?.services ?? { sub: t(""), items: [] },
     rules: (row.rules as Apartment["rules"] | null) ?? BLANK_RULES,
     home: (row.home as Apartment["home"] | null) ?? BLANK_HOME,
     amenities: row.amenities as Apartment["amenities"],

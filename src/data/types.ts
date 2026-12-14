@@ -77,9 +77,28 @@ export type Place = {
   site?: string;
   /** destino da rota no Google Maps, em texto (ex.: "Nazo, Av. das Araucárias 635") */
   maps?: string;
+  /*
+   * Só os lugares de "Serviços por perto" (`Apartment.services`) usam os campos abaixo;
+   * nas outras listas de lugares eles ficam de fora. Ver `src/data/servicos.ts`.
+   */
+  /** categoria do serviço (`SERVICE_CATEGORIES`): "cafe", "mercado", "farmacia"… */
+  cat?: string;
+  /** minutos até o lugar */
+  min?: number;
+  /** a pé (padrão) ou de carro */
+  mode?: "walk" | "car";
+  /** aberto 24 horas */
+  h24?: boolean;
+  /** horário de funcionamento, em texto livre (ex.: "6h às 20h") */
+  hours?: L;
+  /** telefone, para o botão "Ligar" */
+  tel?: string;
 };
 
 export type NavItem = { href: string; label: L };
+
+/** Lista de lugares de "Serviços por perto" (café da manhã, mercado, farmácia…). */
+export type ServicesSection = { sub: L; items: Place[] };
 
 /** Endereço completo + link do Google Maps do prédio — ambos opcionais, cada um sozinho já basta pra mostrar o cartão. */
 export type MapLocation = { address: string; mapsUrl: string };
@@ -99,6 +118,12 @@ export type IntercomCode = {
 export type BuildingInfo = MapLocation & {
   portariaPhone?: string;
   intercom?: IntercomCode[];
+  /**
+   * Serviços por perto do prédio (ao vivo em todos os apartamentos dele). Mora aqui, na
+   * coluna JSON `Building.location`, para não precisar de migração de banco: coluna nova
+   * exigiria migrar a produção antes do deploy.
+   */
+  services?: ServicesSection;
 };
 
 /** Valores que preenchem os marcadores {{TORRE}}, {{ANDAR}}… do check-in/check-out do prédio. */
@@ -155,6 +180,7 @@ export type ItemPatches = {
   amenities?: ItemPatch<Amenity>;
   tourism?: ItemPatch<Place>;
   dining?: ItemPatch<Place>;
+  services?: ItemPatch<Place>;
   checkin?: ItemPatch<CheckinCard>;
   checkout?: ItemPatch<Step>;
 };
@@ -194,6 +220,8 @@ export type Apartment = {
   amenities: { sub: L; items: Amenity[] };
   tourism: { sub: L; items: Place[] };
   dining: { sub: L; items: Place[] };
+  /** Serviços por perto. Ausente em conteúdo gravado antes da seção existir. */
+  services?: ServicesSection;
 
   footer: { img: string; msg: L; whoPrefix: L; whoName: string; phones: string };
 };

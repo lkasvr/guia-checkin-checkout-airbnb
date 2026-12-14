@@ -70,6 +70,7 @@ function overlayBuildingLiveContent(
       amenities: overrides.amenities ? content.amenities : building.amenities,
       tourism: overrides.tourism ? content.tourism : building.tourism,
       dining: overrides.dining ? content.dining : building.dining,
+      services: overrides.services ? content.services : building.services,
     };
   }
 
@@ -168,6 +169,7 @@ export type ApartmentFormInput = {
   overrideAmenities?: AmenitiesValue;
   overrideTourism?: PlacesValue;
   overrideDining?: PlacesValue;
+  overrideServices?: PlacesValue;
   /** Edição manual do check-in/check-out. */
   checkinOverride?: CheckinValue;
   checkoutOverride?: CheckoutValue;
@@ -445,6 +447,9 @@ export function buildApartmentContent(
       : {}),
     ...(!building && input.overrides.dining && input.overrideDining
       ? { dining: placesToContent(input.overrideDining) }
+      : {}),
+    ...(!building && input.overrides.services && input.overrideServices
+      ? { services: placesToContent(input.overrideServices) }
       : {}),
   };
   if (locationAddress || locationMapsUrl) {

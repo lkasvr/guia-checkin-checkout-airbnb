@@ -63,6 +63,7 @@ const dfPlaza: BuildingTemplate = {
   },
   tourism: { sub: vazio, items: [] },
   dining: { sub: vazio, items: [] },
+  services: { sub: vazio, items: [] },
   checkinTemplate: {
     sub: { pt: "Da portaria até a porta do apartamento.", en: "From the lobby to your apartment door." },
     cards: [
