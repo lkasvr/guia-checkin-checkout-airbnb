@@ -10,23 +10,27 @@ Guias digitais que o anfitrião entrega ao hóspede de um apartamento de tempora
 A foto no topo do guia, a primeira coisa que o hóspede vê. Sempre foto, nunca vídeo.
 _Avoid_: hero, banner
 
+**Vídeo do guia**:
+Todo vídeo que o guia mostra: um vídeo do YouTube, de qualquer canal, que o painel recebe como link, nunca como arquivo. Só três lugares têm Vídeo do guia (o Tour, o Equipamento e o Cartão de check-in); os outros lugares de mídia do guia são sempre foto.
+_Avoid_: vídeo enviado, arquivo de vídeo
+
 **Tour**:
-O vídeo de apresentação do apartamento, primeiro elemento de A Casa. É do apartamento ou, na falta dele, do prédio.
+O Vídeo do guia que apresenta o apartamento, primeiro elemento de A Casa. É do apartamento ou, na falta dele, do prédio.
 _Avoid_: vídeo de apresentação, home video
 
 **Equipamento**:
-Um item de A Casa que explica um aparelho ou recurso do apartamento, com passos e uma foto ou um vídeo opcional.
+Um item de A Casa que explica um aparelho ou recurso do apartamento, com passos e uma foto ou um Vídeo do guia opcional.
 _Avoid_: acordeão, item da casa
 
 **Cartão de check-in**:
-Uma etapa da chegada do hóspede (portaria, estacionamento, fechadura...), com passos, alertas e um vídeo opcional.
+Uma etapa da chegada do hóspede (portaria, estacionamento, fechadura...), com passos, alertas e um Vídeo do guia opcional.
 
 **Vídeo do cartão de check-in**:
-O vídeo opcional de um cartão de check-in, reaproveitável entre apartamentos do mesmo anfitrião. O texto padrão o apresenta como tutorial de como chegar e estacionar.
+O Vídeo do guia opcional de um cartão de check-in, reaproveitável entre apartamentos do mesmo anfitrião. O texto padrão o apresenta como tutorial de como chegar e estacionar.
 _Avoid_: vídeo do estacionamento (é só o uso mais comum)
 
 **Miniatura**:
-A imagem parada que ocupa o lugar de um vídeo até o hóspede apertar o play.
+A imagem parada que o YouTube gera para um Vídeo do guia e que ocupa o lugar dele até o hóspede tocar no play.
 _Avoid_: poster, thumbnail, capa
 
 ### Apartamento no prédio
@@ -40,7 +44,7 @@ Um trecho entre chaves duplas no texto que o prédio dá a todos os seus apartam
 _Avoid_: placeholder, token
 
 **Ajuste**:
-Uma mudança que um apartamento faz num item do conteúdo herdado do prédio: o item editado, removido ou acrescentado. O que não tem ajuste segue o prédio ao vivo.
+Uma mudança que um apartamento faz num item do conteúdo herdado do prédio: o item editado, removido ou acrescentado. O que não tem ajuste segue o prédio ao vivo. Num item editado, a mídia principal continua seguindo o prédio até o apartamento trocá-la ou removê-la: o Vídeo do cartão de check-in, com a legenda do botão dele, e a foto ou o Vídeo do guia do Equipamento. Mudar só o texto não a prende. O resto do item editado deixa de seguir o prédio, inclusive a foto de banner do cartão e a foto com itens numerados do Equipamento.
 _Avoid_: patch, override
 
 **Modelo de prédio novo**:
