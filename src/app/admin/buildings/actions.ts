@@ -27,6 +27,8 @@ export type BuildingEditPayload = {
   amenities: AmenitiesValue;
   tourism: PlacesValue;
   dining: PlacesValue;
+  /** Serviços por perto (guardados dentro de `location`, ver `BuildingInfo.services`). */
+  services: PlacesValue;
   /** Sugestão de capa/despedida pro "Copiar de" ao criar apartamento — não é ao vivo. */
   defaultHeroImg: string;
   defaultFooterImg: string;
@@ -50,7 +52,9 @@ function buildData(payload: BuildingEditPayload) {
       ...(i.restaurant?.trim() ? { restaurant: i.restaurant.trim() } : {}),
     }))
     .filter((i) => i.tower && (i.code || i.restaurant));
-  const hasInfo = address || mapsUrl || portariaPhone || intercom.length > 0;
+  const services = placesToContent(payload.services);
+  const hasServices = services.items.length > 0 || !!services.sub.pt.trim();
+  const hasInfo = address || mapsUrl || portariaPhone || intercom.length > 0 || hasServices;
   return {
     location: hasInfo
       ? ({
@@ -58,6 +62,7 @@ function buildData(payload: BuildingEditPayload) {
           mapsUrl,
           ...(portariaPhone ? { portariaPhone } : {}),
           ...(intercom.length ? { intercom } : {}),
+          ...(hasServices ? { services } : {}),
         } as object)
       : Prisma.DbNull,
     rules: rulesToContent(payload.rules) as object,

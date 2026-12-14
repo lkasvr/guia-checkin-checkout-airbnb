@@ -14,6 +14,7 @@ import {
   HomeEditor,
   MediaField,
   PlaceListEditor,
+  ServiceListEditor,
   RulesListEditor,
 } from "@/app/admin/section-editors";
 import type { BuildingTemplate } from "@/data/buildApartmentContent";
@@ -145,6 +146,8 @@ export function BuildingEditor({
           return { ...f, tourism: placesFromContent(src.tourism) };
         case "dining":
           return { ...f, dining: placesFromContent(src.dining) };
+        case "services":
+          return { ...f, services: placesFromContent(src.services) };
       }
     });
   }
@@ -382,6 +385,19 @@ export function BuildingEditor({
         <CheckoutStepsEditor
           value={form.checkout}
           onChange={(checkout) => setForm((f) => ({ ...f, checkout }))}
+        />
+      </div>
+
+      <h2 className={sectionTitle}>Serviços por perto</h2>
+      <p className="mt-1 text-[13.5px] text-soft">
+        Café da manhã, mercado, farmácia, hospital, salão… O guia mostra o lugar mais perto de
+        cada categoria e só ganha a seção se houver pelo menos um lugar.
+      </p>
+      <div className="mt-3">
+        <CopyFromSelector buildings={buildings} onApply={(id) => copyFrom("services", id)} />
+        <ServiceListEditor
+          value={form.services}
+          onChange={(services) => setForm((f) => ({ ...f, services }))}
         />
       </div>
 

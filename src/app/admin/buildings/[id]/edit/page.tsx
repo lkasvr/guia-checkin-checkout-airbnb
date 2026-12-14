@@ -55,6 +55,7 @@ export default async function EditBuildingPage({
     amenities: amenitiesFromContent(t.amenities),
     tourism: placesFromContent(t.tourism),
     dining: placesFromContent(t.dining),
+    services: placesFromContent(t.services),
     defaultHeroImg: building.defaultHeroImg ?? "",
     defaultFooterImg: building.defaultFooterImg ?? "",
     location: {

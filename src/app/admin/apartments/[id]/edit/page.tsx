@@ -18,6 +18,7 @@ import {
 import type { Apartment, ItemPatches } from "@/data/types";
 import { isEmptyPatch } from "@/data/itemMerge";
 import { findBuilding } from "@/data/buildingModel";
+import { BLANK_SERVICES } from "@/data/servicos";
 import { editorValues, legacyToPatches } from "@/data/patches";
 import { contactInfoFromContent, lookupIntercom, reusableContacts } from "@/data/contacts";
 
@@ -150,6 +151,7 @@ export default async function EditApartmentPage({
     overrideAmenities?: ReturnType<typeof amenitiesFromContent>;
     overrideTourism?: ReturnType<typeof placesFromContent>;
     overrideDining?: ReturnType<typeof placesFromContent>;
+    overrideServices?: ReturnType<typeof placesFromContent>;
     checkinOverride?: ReturnType<typeof editorValues>["checkin"];
     checkoutOverride?: ReturnType<typeof editorValues>["checkout"];
   };
@@ -162,6 +164,7 @@ export default async function EditApartmentPage({
       amenities: !isEmptyPatch(patches.amenities),
       tourism: !isEmptyPatch(patches.tourism),
       dining: !isEmptyPatch(patches.dining),
+      services: !isEmptyPatch(patches.services),
     };
     editors = {
       overrides: flags,
@@ -170,6 +173,7 @@ export default async function EditApartmentPage({
       overrideAmenities: flags.amenities ? ev.amenities : undefined,
       overrideTourism: flags.tourism ? ev.tourism : undefined,
       overrideDining: flags.dining ? ev.dining : undefined,
+      overrideServices: flags.services ? ev.services : undefined,
       checkinOverride: !isEmptyPatch(patches.checkin) ? ev.checkin : undefined,
       checkoutOverride: !isEmptyPatch(patches.checkout) ? ev.checkout : undefined,
     };
@@ -181,6 +185,9 @@ export default async function EditApartmentPage({
       overrideAmenities: overrides.amenities ? amenitiesFromContent(content.amenities) : undefined,
       overrideTourism: overrides.tourism ? placesFromContent(content.tourism) : undefined,
       overrideDining: overrides.dining ? placesFromContent(content.dining) : undefined,
+      overrideServices: overrides.services
+        ? placesFromContent(content.services ?? BLANK_SERVICES)
+        : undefined,
     };
   }
 
