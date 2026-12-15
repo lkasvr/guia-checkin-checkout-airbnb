@@ -8,6 +8,7 @@ import { isVideoUrl } from "@/lib/miniatura";
 import type { ReusableVideo } from "@/app/admin/actions";
 import { equipmentKey, type EquipmentModel } from "@/data/equipmentLibrary";
 import { legacyId, newId } from "@/data/itemMerge";
+import { SERVICE_CATEGORIES } from "@/data/servicos";
 import {
   amenityKey,
   placeKey,
@@ -26,6 +27,7 @@ import {
   emptyL,
   emptyPlace,
   emptyRule,
+  emptyService,
   emptySlide,
   emptyStep,
   accordionFromContent,
@@ -715,6 +717,162 @@ export function PlaceListEditor({
           onClick={() => onChange({ ...value, items: [...value.items, emptyPlace()] })}
         >
           + Item
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Serviços por perto": cada lugar tem categoria, nome, minutos (a pé ou de carro),
+ * horário (ou 24 horas), como chegar, telefone e uma frase de dica.
+ */
+export function ServiceListEditor({
+  lockShared,
+  value,
+  onChange,
+}: {
+  /** Apartamento seguindo o modelo do prédio: o texto de apoio vem do prédio. */
+  lockShared?: boolean;
+  value: PlacesValue;
+  onChange: (v: PlacesValue) => void;
+}) {
+  return (
+    <div>
+      {!lockShared && (
+        <LField
+          label="Texto de apoio (opcional)"
+          value={value.sub}
+          placeholder="Sem preencher, o guia usa o texto padrão."
+          onChange={(sub) => onChange({ ...value, sub })}
+        />
+      )}
+      <div className="mt-3 grid gap-2">
+        {value.items.map((p, i) => (
+          <div key={p.id ?? i} className={rowCls}>
+            <label className={labelCls}>
+              Categoria
+              <select
+                className={field}
+                value={p.cat ?? ""}
+                onChange={(e) =>
+                  onChange({ ...value, items: updateAt(value.items, i, { cat: e.target.value }) })
+                }
+              >
+                {SERVICE_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.icon} {c.name.pt}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={labelCls}>
+              Nome do lugar
+              <input
+                className={field}
+                value={p.title}
+                placeholder="ex.: Padaria Nacional"
+                onChange={(e) =>
+                  onChange({ ...value, items: updateAt(value.items, i, { title: e.target.value }) })
+                }
+              />
+            </label>
+            <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+              <label className={labelCls}>
+                Tempo até lá (minutos)
+                <input
+                  className={field}
+                  inputMode="numeric"
+                  value={p.min ?? ""}
+                  placeholder="ex.: 8"
+                  onChange={(e) =>
+                    onChange({ ...value, items: updateAt(value.items, i, { min: e.target.value }) })
+                  }
+                />
+              </label>
+              <select
+                className={field}
+                aria-label="A pé ou de carro"
+                value={p.mode ?? "walk"}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    items: updateAt(value.items, i, { mode: e.target.value as "walk" | "car" }),
+                  })
+                }
+              >
+                <option value="walk">a pé</option>
+                <option value="car">de carro</option>
+              </select>
+            </div>
+            <label className={labelCls}>
+              Telefone (opcional)
+              <input
+                className={field}
+                inputMode="tel"
+                value={p.tel ?? ""}
+                placeholder="ex.: (61) 3333-4444"
+                onChange={(e) =>
+                  onChange({ ...value, items: updateAt(value.items, i, { tel: e.target.value }) })
+                }
+              />
+            </label>
+            <div className="grid gap-1">
+              <LField
+                label="Horário (opcional)"
+                value={p.hours ?? emptyL()}
+                placeholder="ex.: 6h às 20h"
+                onChange={(hours) => onChange({ ...value, items: updateAt(value.items, i, { hours }) })}
+              />
+              <label className="flex items-center gap-2 text-[13px] text-soft">
+                <input
+                  type="checkbox"
+                  checked={!!p.h24}
+                  onChange={(e) =>
+                    onChange({ ...value, items: updateAt(value.items, i, { h24: e.target.checked }) })
+                  }
+                />
+                Abre 24 horas
+              </label>
+            </div>
+            <label className={labelCls}>
+              Como chegar — endereço para o mapa
+              <input
+                className={field}
+                value={p.maps}
+                placeholder="ex.: Padaria Nacional, CLN 7 Bloco G, Riacho Fundo I"
+                onChange={(e) =>
+                  onChange({ ...value, items: updateAt(value.items, i, { maps: e.target.value }) })
+                }
+              />
+            </label>
+            <LField
+              className="sm:col-span-2"
+              label="Dica em uma frase (opcional)"
+              value={p.text}
+              placeholder="ex.: Café colonial completo; vale ir cedo."
+              onChange={(text) => onChange({ ...value, items: updateAt(value.items, i, { text }) })}
+            />
+            <button
+              type="button"
+              className={`${removeCls} justify-self-start sm:col-span-2`}
+              onClick={() => onChange({ ...value, items: removeAt(value.items, i) })}
+            >
+              Remover
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className={addCls}
+          onClick={() =>
+            onChange({
+              ...value,
+              items: [...value.items, emptyService(value.items.at(-1)?.cat)],
+            })
+          }
+        >
+          + Lugar
         </button>
       </div>
     </div>

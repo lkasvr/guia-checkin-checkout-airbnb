@@ -26,6 +26,7 @@ const predio: BuildingTemplate = {
   amenities: { sub: vazio, items: [] },
   tourism: { sub: vazio, items: [] },
   dining: { sub: vazio, items: [] },
+  services: { sub: vazio, items: [] },
   checkinTemplate: { sub: vazio, cards: [] },
   checkoutTemplate: {
     sub: vazio,

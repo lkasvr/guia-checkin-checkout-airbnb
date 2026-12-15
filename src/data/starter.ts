@@ -45,6 +45,7 @@ export function newBuildingTemplate(): BuildingTemplate {
     amenities: s.amenities,
     tourism: s.tourism,
     dining: s.dining,
+    services: { sub: t(""), items: [] },
     checkinTemplate: s.checkin,
     checkoutTemplate: s.checkout,
     location: null,

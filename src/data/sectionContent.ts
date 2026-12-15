@@ -63,6 +63,13 @@ export type PlaceInput = {
   meta: string;
   site: string;
   maps: string;
+  /** Só em "Serviços por perto" (ver `servicos.ts`). `min` é texto: o campo do formulário. */
+  cat?: string;
+  min?: string;
+  mode?: "walk" | "car";
+  h24?: boolean;
+  hours?: LInput;
+  tel?: string;
 };
 export type SlideInput = { id?: string; img: string; title: LInput; text: LInput };
 export type AccordionInput = {
@@ -237,7 +244,18 @@ export function placeToContent(p: PlaceInput): Place | null {
     meta: p.meta.trim(),
     ...(p.site.trim() ? { site: p.site.trim() } : {}),
     ...(p.maps.trim() ? { maps: p.maps.trim() } : {}),
+    ...(p.cat?.trim() ? { cat: p.cat.trim() } : {}),
+    ...minToContent(p.min),
+    ...(p.mode === "car" ? { mode: "car" as const } : {}),
+    ...(p.h24 ? { h24: true } : {}),
+    ...(p.hours && p.hours.pt.trim() ? { hours: toL(p.hours) } : {}),
+    ...(p.tel?.trim() ? { tel: p.tel.trim() } : {}),
   };
+}
+/** Minutos digitados ("8", "8 min") viram número; vazio ou inválido, nada. */
+function minToContent(min: string | undefined): { min?: number } {
+  const n = Number.parseInt((min ?? "").replace(/\D/g, ""), 10);
+  return Number.isFinite(n) && n > 0 && n < 1000 ? { min: n } : {};
 }
 export function placeFromContent(p: Place, id?: string): PlaceInput {
   return {
@@ -248,8 +266,24 @@ export function placeFromContent(p: Place, id?: string): PlaceInput {
     meta: p.meta,
     site: p.site ?? "",
     maps: p.maps ?? "",
+    ...(p.cat ? { cat: p.cat } : {}),
+    ...(typeof p.min === "number" ? { min: String(p.min) } : {}),
+    ...(p.mode ? { mode: p.mode } : {}),
+    ...(p.h24 ? { h24: true } : {}),
+    ...(p.hours ? { hours: fromL(p.hours) } : {}),
+    ...(p.tel ? { tel: p.tel } : {}),
   };
 }
+/** Lugar novo de "Serviços por perto": já com categoria, a pé e sem foto. */
+export const emptyService = (cat = "cafe"): PlaceInput => ({
+  ...emptyPlace(),
+  cat,
+  min: "",
+  mode: "walk",
+  h24: false,
+  hours: emptyL(),
+  tel: "",
+});
 export function placesToContent(v: PlacesValue): { sub: L; items: Apartment["tourism"]["items"] } {
   return {
     sub: toL(v.sub),

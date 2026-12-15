@@ -18,6 +18,7 @@ const EMPTY: BuildingEditPayload = {
   amenities: { sub: emptyL(), items: [] },
   tourism: { sub: emptyL(), items: [] },
   dining: { sub: emptyL(), items: [] },
+  services: { sub: emptyL(), items: [] },
   defaultHeroImg: "",
   defaultFooterImg: "",
   location: { address: "", mapsUrl: "", portariaPhone: "", intercom: [] },

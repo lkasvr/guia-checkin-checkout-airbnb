@@ -17,6 +17,7 @@ import {
   rulesFromContent,
 } from "@/data/sectionContent";
 import { newBuildingTemplate } from "@/data/starter";
+import { BLANK_SERVICES } from "@/data/servicos";
 
 /** Um prédio da lista do cadastro de apartamento: o modelo com o nome dele. */
 export type NamedBuilding = BuildingTemplate & { name: string };
@@ -25,7 +26,13 @@ export type NamedBuilding = BuildingTemplate & { name: string };
 export type ApartmentPreview = { building: BuildingTemplate | null; guide: Apartment };
 
 /** Uma seção que "Personalizar para este apartamento" abre num editor. */
-export type OverridableSection = "rules" | "home" | "amenities" | "tourism" | "dining";
+export type OverridableSection =
+  | "rules"
+  | "home"
+  | "amenities"
+  | "tourism"
+  | "dining"
+  | "services";
 
 /**
  * O guia que a prévia do cadastro de apartamento mostra ("Ver prévia →"), igual
@@ -83,6 +90,12 @@ export function openEditor<F extends ApartmentFormInput>(
       return { ...form, overrides, overrideTourism: ev?.tourism ?? placesFromContent(guide.tourism) };
     case "dining":
       return { ...form, overrides, overrideDining: ev?.dining ?? placesFromContent(guide.dining) };
+    case "services":
+      return {
+        ...form,
+        overrides,
+        overrideServices: ev?.services ?? placesFromContent(guide.services ?? BLANK_SERVICES),
+      };
     case "checkin":
       return { ...form, checkinOverride: ev?.checkin ?? checkinFromContent(guide.checkin) };
     case "checkout": {

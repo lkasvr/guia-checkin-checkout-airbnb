@@ -48,7 +48,7 @@ export function formularioNoPredio(campos: Partial<ApartmentFormInput>): Apartme
 export function abrirEditor(
   form: ApartmentFormInput,
   predio: BuildingTemplate,
-  secao: "rules" | "checkin" | "checkout",
+  secao: "rules" | "services" | "checkin" | "checkout",
 ): ApartmentFormInput {
   const previa = apartmentPreview(form, "Anfitriã", undefined, [{ ...predio, name: form.building }]);
   return openEditor(form, secao, previa);

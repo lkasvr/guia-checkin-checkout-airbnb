@@ -25,6 +25,7 @@ const predio: BuildingTemplate = {
   amenities: { sub: vazio, items: [] },
   tourism: { sub: vazio, items: [] },
   dining: { sub: vazio, items: [] },
+  services: { sub: vazio, items: [] },
   checkinTemplate: {
     sub: l("Da portaria até a porta.", "From the lobby to your door.", "De la portería a la puerta."),
     cards: [

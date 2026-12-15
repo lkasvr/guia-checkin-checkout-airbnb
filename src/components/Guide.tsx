@@ -6,6 +6,7 @@ import type { Apartment, NavItem } from "@/data/types";
 import type { StayInfo } from "@/lib/apartments";
 import { LanguageProvider, useLang } from "@/lib/i18n";
 import { StayBanner } from "@/components/stay";
+import { navWithServices } from "@/data/servicos";
 import {
   Amenities,
   CheckIn,
@@ -17,6 +18,7 @@ import {
   Home,
   Location,
   Rules,
+  Services,
   Tourism,
   Wifi,
 } from "@/components/sections";
@@ -68,6 +70,7 @@ function GuideBody({ ap, stay }: { ap: Apartment; stay: StayInfo | null }) {
         <Rules ap={ap} />
         <Contacts ap={ap} />
         <Home ap={ap} />
+        <Services ap={ap} />
         <Amenities ap={ap} />
         <Tourism ap={ap} />
         <Dining ap={ap} />
@@ -85,9 +88,11 @@ function GuideBody({ ap, stay }: { ap: Apartment; stay: StayInfo | null }) {
 function Nav({ ap, checkoutFirst }: { ap: Apartment; checkoutFirst: boolean }) {
   const { t } = useLang();
   const items = useMemo<NavItem[]>(() => {
-    if (!ap.checkout) return ap.nav;
-    return checkoutFirst ? [SAIDA, ...ap.nav] : [...ap.nav, SAIDA];
-  }, [ap.nav, ap.checkout, checkoutFirst]);
+    // "Serviços" também não está no `nav` gravado: entra antes de Lazer quando a seção existe.
+    const nav = navWithServices(ap.nav, ap);
+    if (!ap.checkout) return nav;
+    return checkoutFirst ? [SAIDA, ...nav] : [...nav, SAIDA];
+  }, [ap, checkoutFirst]);
 
   const [active, setActive] = useState(items[0]?.href.slice(1) ?? "");
   const trackRef = useRef<HTMLDivElement>(null);

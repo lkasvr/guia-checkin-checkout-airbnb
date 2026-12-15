@@ -30,6 +30,7 @@ import {
   LField,
   MediaField,
   PlaceListEditor,
+  ServiceListEditor,
   RulesListEditor,
 } from "@/app/admin/section-editors";
 
@@ -146,6 +147,7 @@ const sectionLabel: Record<OverridableSection, string> = {
   amenities: "Lazer",
   tourism: "Guia de Brasília",
   dining: "Onde Comer",
+  services: "Serviços por perto",
 };
 
 function SectionOverrideBlock({
@@ -314,6 +316,8 @@ export function ApartmentWizard({
           return { ...f, overrides, overrideTourism: undefined };
         case "dining":
           return { ...f, overrides, overrideDining: undefined };
+        case "services":
+          return { ...f, overrides, overrideServices: undefined };
       }
     });
   }
@@ -788,6 +792,22 @@ export function ApartmentWizard({
             value={form.overrideDining}
             onChange={(v) => set("overrideDining", v)}
             library={sectionLibrary.dining}
+          />
+        )}
+      </SectionOverrideBlock>
+
+      <SectionOverrideBlock
+        section="services"
+        active={!!form.overrides.services}
+        summary={`Herdado do prédio: ${preview.services?.items.length ?? 0} lugares.`}
+        onEnable={() => enableOverride("services")}
+        onDisable={() => disableOverride("services")}
+      >
+        {form.overrideServices && (
+          <ServiceListEditor
+            lockShared={hasPreviewBuilding}
+            value={form.overrideServices}
+            onChange={(v) => set("overrideServices", v)}
           />
         )}
       </SectionOverrideBlock>
