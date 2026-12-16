@@ -1,6 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { isYoutubeAddress, oembedUrl, readOembed, readYoutubeLink, type VideoLink } from "@/lib/youtube";
+import {
+  isShort,
+  isYoutubeAddress,
+  oembedUrl,
+  readOembed,
+  readYoutubeLink,
+  videoIsOffAir,
+  youtubeMiniatura,
+  youtubePlayerUrl,
+  type VideoLink,
+} from "@/lib/youtube";
 
 const ID = "dQw4w9WgXcQ";
 const NAO_E_VIDEO =
@@ -21,6 +31,13 @@ const FORMATOS: [string, string][] = [
   // O código de incorporação com privacidade sai do YouTube com `www.`.
   [`www.youtube-nocookie.com/embed/${ID}`, DEITADO],
 ];
+
+/** O link colado, já lido, como o painel, o guia e os scripts o entregam às outras funções. */
+const colado = (text: string): VideoLink => {
+  const link = readYoutubeLink(text);
+  assert.ok(link.ok, text);
+  return link;
+};
 
 describe("Link do YouTube: ID e forma canônica", () => {
   for (const [formato, canonico] of FORMATOS) {
@@ -143,12 +160,6 @@ describe("Consulta ao oEmbed", () => {
 });
 
 describe("Leitura da resposta do oEmbed", () => {
-  /** O link colado, já lido, como o painel e os scripts o entregam à leitura da resposta. */
-  const colado = (text: string): VideoLink => {
-    const link = readYoutubeLink(text);
-    assert.ok(link.ok, text);
-    return link;
-  };
   const WATCH = colado(`https://www.youtube.com/watch?v=${ID}&t=5`);
   const SHORTS = colado(`https://youtube.com/shorts/${ID}?si=abc`);
 
@@ -201,5 +212,42 @@ describe("Leitura da resposta do oEmbed", () => {
       assert.deepEqual(readOembed(SHORTS, result), { ok: true, checked: false, id: ID, url: EM_PE, warning });
       assert.deepEqual(readOembed(WATCH, result), { ok: true, checked: false, id: ID, url: DEITADO, warning });
     }
+  });
+});
+
+describe("O que o guia usa de um link", () => {
+  it("a Miniatura é a mesma nas duas formas canônicas", () => {
+    for (const link of [DEITADO, EM_PE]) {
+      assert.equal(youtubeMiniatura(colado(link)), "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg");
+    }
+  });
+
+  it("a forma canônica diz se o vídeo é Short", () => {
+    assert.equal(isShort(colado(DEITADO)), false);
+    assert.equal(isShort(colado(EM_PE)), true);
+  });
+
+  it("o player abre no idioma do guia, sem ligar as legendas", () => {
+    for (const lang of ["pt", "en", "es"] as const) {
+      for (const link of [DEITADO, EM_PE]) {
+        const url = new URL(youtubePlayerUrl(colado(link), lang));
+        assert.equal(url.origin + url.pathname, "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+        assert.deepEqual(Object.fromEntries(url.searchParams), {
+          autoplay: "1",
+          playsinline: "1",
+          rel: "0",
+          hl: lang,
+          cc_lang_pref: lang,
+        });
+      }
+    }
+  });
+});
+
+describe("Vídeo fora do ar, pela Miniatura", () => {
+  it("a Miniatura que falhou ou tem 120 px de largura esconde o vídeo; a de 480 px mostra", () => {
+    assert.equal(videoIsOffAir("load-failed"), true);
+    assert.equal(videoIsOffAir(120), true);
+    assert.equal(videoIsOffAir(480), false);
   });
 });

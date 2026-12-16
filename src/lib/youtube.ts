@@ -119,3 +119,34 @@ export function readOembed(link: VideoLink, result: OembedResult): OembedVerdict
   if (status !== 200 || width === undefined || height === undefined) return unchecked;
   return { ...link, checked: true, url: height > width ? shortUrl(link.id) : landscapeUrl(link.id) };
 }
+
+/** Se o vídeo é Short, em pé; senão, é deitado. Quem diz é a forma canônica. */
+export function isShort({ id, url }: VideoLink): boolean {
+  return url === shortUrl(id);
+}
+
+/** O endereço da Miniatura: a imagem que o YouTube gera para o vídeo, o mesmo que o oEmbed devolve. */
+export function youtubeMiniatura({ id }: VideoLink): string {
+  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+}
+
+/**
+ * O endereço do player, que entra depois do toque na Miniatura e já começa a tocar. `lang` é o idioma
+ * do guia ("pt", "en" ou "es"): vale para os menus e para a legenda, que só abre se o hóspede a ligar.
+ */
+export function youtubePlayerUrl({ id }: VideoLink, lang: string): string {
+  const params = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", hl: lang, cc_lang_pref: lang });
+  return `https://www.youtube-nocookie.com/embed/${id}?${params}`;
+}
+
+/** Largura da imagem genérica que o YouTube põe no lugar da Miniatura de um vídeo privado ou apagado. */
+const OFF_AIR_MINIATURA_WIDTH = 120;
+
+/**
+ * Se o vídeo saiu do ar, pelo carregamento da Miniatura: a largura com que ela carregou, ou a falha.
+ * O endereço de um vídeo fora do ar responde 404 com a imagem genérica, e cada navegador pode
+ * tratar isso como falha ou como imagem carregada.
+ */
+export function videoIsOffAir(miniatura: number | "load-failed"): boolean {
+  return miniatura === "load-failed" || miniatura === OFF_AIR_MINIATURA_WIDTH;
+}
