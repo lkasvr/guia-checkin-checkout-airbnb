@@ -5,8 +5,7 @@ import {
   type StoredApartmentMedia,
   type StoredBuildingMedia,
 } from "@/data/storedMedia";
-import { mediaKind } from "@/lib/mediaKind";
-import { readYoutubeLink } from "@/lib/youtube";
+import { readMedia } from "@/lib/mediaKind";
 
 /**
  * A validação da mídia ao gravar: recebe o registro novo, como vai ao banco, e o anterior, como está
@@ -42,11 +41,11 @@ function check<Row>(row: Row, places: MediaPlace[], previous: unknown): MediaChe
   for (const place of places) {
     if (place.placeKind !== "tour") continue;
     const path = [place.column, ...place.path];
-    const link = readYoutubeLink(place.value);
-    if (link.ok) {
-      checked = withValueAt(checked, path, link.url);
-    } else if (mediaKind(place.value) !== "videoFile") {
-      return { ok: false, error: `${tourName(place)}: ${link.message}` };
+    const media = readMedia(place.value);
+    if (media?.kind === "youtube") {
+      checked = withValueAt(checked, path, media.link.url);
+    } else if (media?.kind === "photo") {
+      return { ok: false, error: `${tourName(place)}: ${media.notVideo}` };
     } else if (valueAt(previous, path) !== place.value) {
       return { ok: false, error: `${tourName(place)}: ${VIDEO_FILE_REFUSED}` };
     }
@@ -54,12 +53,13 @@ function check<Row>(row: Row, places: MediaPlace[], previous: unknown): MediaChe
   return { ok: true, row: checked };
 }
 
-/** Valida a mídia de um apartamento que vai ser gravado. */
-export function checkApartmentMedia<Row extends StoredApartmentMedia & { buildingId: string | null }>(
+/** Valida a mídia de um apartamento que vai ser gravado, com ou sem prédio. */
+export function checkApartmentMedia<Row extends StoredApartmentMedia>(
   row: Row,
+  hasBuilding: boolean,
   previous?: StoredApartmentMedia,
 ): MediaCheck<Row> {
-  return check(row, apartmentMedia(row), previous);
+  return check(row, apartmentMedia(row, hasBuilding), previous);
 }
 
 /** Valida a mídia de um prédio que vai ser gravado. */

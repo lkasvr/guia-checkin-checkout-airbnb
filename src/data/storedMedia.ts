@@ -222,18 +222,18 @@ function placesOf<Column extends MediaPlace["column"]>(
  * dele, e esse é o campo antigo, que o painel de hoje não grava mais; a exceção é o Modo antigo com
  * a seção A Casa inteira do apartamento, em que o guia ainda o mostra.
  */
-function homeHasTour(buildingId: string | null, overrides: unknown): boolean {
-  if (!buildingId) return true;
+function homeHasTour(hasBuilding: boolean, overrides: unknown): boolean {
+  if (!hasBuilding) return true;
   const { home, patches } = (overrides ?? {}) as ApartmentOverrides;
   return !patches && !!home;
 }
 
 /**
- * Os lugares de mídia de um apartamento, com ou sem prédio (`buildingId` nulo). Entra o que está
+ * Os lugares de mídia de um apartamento, com ou sem prédio. Entra o que está
  * gravado, mesmo o que o guia não mostra porque a seção vem do prédio.
  */
-export function apartmentMedia(row: StoredApartmentMedia & { buildingId: string | null }): MediaPlace[] {
-  const home = homeHasTour(row.buildingId, row.overrides) ? HOME : { fields: HOME_LISTS };
+export function apartmentMedia(row: StoredApartmentMedia, hasBuilding: boolean): MediaPlace[] {
+  const home = homeHasTour(hasBuilding, row.overrides) ? HOME : { fields: HOME_LISTS };
   return placesOf("Apartment", row, { content: contentShape(home), overrides: OVERRIDES });
 }
 

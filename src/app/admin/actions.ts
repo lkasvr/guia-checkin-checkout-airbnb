@@ -93,26 +93,34 @@ async function ensureBuilding(building: ChosenBuilding | null): Promise<string |
 }
 
 /**
- * O registro que vai ao banco, com a mídia já validada (`checkApartmentMedia`),
- * ou a recusa. `previous` é o apartamento como está gravado, na edição.
+ * As colunas que o formulário preenche, prontas para gravar, ou a recusa da
+ * mídia (`checkApartmentMedia`). O prédio novo só é criado depois da validação:
+ * uma recusa não deixa prédio para trás. `previous` é o apartamento como está
+ * gravado, na edição.
  */
-function checkedRecord(
+async function apartmentColumns(
   payload: ApartmentWizardPayload,
   hostName: string,
-  building: ChosenBuilding | null,
   previous?: { content: unknown; overrides: unknown },
 ) {
+  const building = await chooseBuilding(payload.building);
   const record = buildApartmentRecord(
     payload,
     hostName,
     previous?.content as Apartment | undefined,
     building?.template ?? null,
   );
-  // O prédio novo ainda não tem id: para a validação, basta saber que há um. Esse valor não sai daqui.
-  const checked = checkApartmentMedia({ ...record, buildingId: building && (building.id ?? "novo") }, previous);
+  const checked = checkApartmentMedia(record, !!building, previous);
   if (!checked.ok) return checked;
-  const { content, overrides } = checked.row;
-  return { ok: true as const, content, overrides };
+  return {
+    ok: true as const,
+    columns: {
+      content: checked.row.content as object,
+      overrides: checked.row.overrides as object,
+      internalNotes: payload.internalNotes || null,
+      buildingId: await ensureBuilding(building),
+    },
+  };
 }
 
 export async function createHost(formData: FormData) {
@@ -242,11 +250,8 @@ export async function createApartmentDetailed(
   const taken = await prisma.apartment.findUnique({ where: { slug }, select: { id: true } });
   if (taken) return slugInUse(slug);
 
-  const building = await chooseBuilding(payload.building);
-  const checked = checkedRecord(payload, host.name ?? host.email, building);
-  if (!checked.ok) return checked;
-  const { content, overrides } = checked;
-  const buildingId = await ensureBuilding(building);
+  const prepared = await apartmentColumns(payload, host.name ?? host.email);
+  if (!prepared.ok) return prepared;
 
   try {
     await prisma.apartment.create({
@@ -255,10 +260,7 @@ export async function createApartmentDetailed(
         slug,
         label,
         active: true,
-        content: content as object,
-        internalNotes: payload.internalNotes || null,
-        buildingId,
-        overrides: overrides as object,
+        ...prepared.columns,
       },
     });
   } catch (e) {
@@ -315,11 +317,8 @@ export async function updateApartmentDetailed(
   });
   if (taken) return slugInUse(slug);
 
-  const building = await chooseBuilding(payload.building);
-  const checked = checkedRecord(payload, apt.host.name ?? apt.host.email, building, apt);
-  if (!checked.ok) return checked;
-  const { content, overrides } = checked;
-  const buildingId = await ensureBuilding(building);
+  const prepared = await apartmentColumns(payload, apt.host.name ?? apt.host.email, apt);
+  if (!prepared.ok) return prepared;
 
   try {
     await prisma.apartment.update({
@@ -327,10 +326,7 @@ export async function updateApartmentDetailed(
       data: {
         slug,
         label,
-        content: content as object,
-        internalNotes: payload.internalNotes || null,
-        buildingId,
-        overrides: overrides as object,
+        ...prepared.columns,
       },
     });
   } catch (e) {

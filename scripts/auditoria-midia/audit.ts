@@ -42,7 +42,7 @@ export type Audit = {
 
 function placesInRecords({ apartments, buildings }: Records): PlaceInRecord[] {
   return [
-    ...apartments.flatMap((row) => apartmentMedia(row).map((place) => ({ ...place, record: row.slug }))),
+    ...apartments.flatMap((row) => apartmentMedia(row, !!row.buildingId).map((place) => ({ ...place, record: row.slug }))),
     ...buildings.flatMap((row) => buildingMedia(row).map((place) => ({ ...place, record: row.name }))),
   ];
 }

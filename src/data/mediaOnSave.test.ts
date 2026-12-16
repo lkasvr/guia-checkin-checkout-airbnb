@@ -8,8 +8,7 @@ const EM_PE = `https://www.youtube.com/shorts/${ID}`;
 const BLOB = "https://k3x9qz7w.public.blob.vercel-storage.com";
 const ARQUIVO = `${BLOB}/tour.mp4`;
 
-const apartamento = (buildingId: string | null, homeVideo?: string, deACasa?: string) => ({
-  buildingId,
+const apartamento = (comPredio: boolean, homeVideo?: string, deACasa?: string) => ({
   content: {
     unit: "2202",
     hero: { img: `${BLOB}/capa.jpg` },
@@ -20,7 +19,7 @@ const apartamento = (buildingId: string | null, homeVideo?: string, deACasa?: st
       accordions: [{ id: "a1", media: `${BLOB}/cafeteira.mp4` }],
     },
   },
-  overrides: buildingId ? { patches: {} } : { home: true },
+  overrides: comPredio ? { patches: {} } : { home: true },
 });
 
 const predio = (video?: string) => ({
@@ -54,15 +53,15 @@ const CAMPOS: Campo[] = [
     nome: "Tour de A Casa do apartamento sem prédio",
     lugar: "Tour de A Casa",
     salvar: (v, antes) =>
-      checkApartmentMedia(apartamento(null, undefined, v), antes && apartamento(null, undefined, antes.valor)),
-    esperado: (v) => apartamento(null, undefined, v),
+      checkApartmentMedia(apartamento(false, undefined, v), false, antes && apartamento(false, undefined, antes.valor)),
+    esperado: (v) => apartamento(false, undefined, v),
   },
-  ...[null, "b1"].map((buildingId): Campo => ({
-    nome: `"Vídeo deste apartamento", ${buildingId ? "com" : "sem"} prédio`,
+  ...[false, true].map((comPredio): Campo => ({
+    nome: `"Vídeo deste apartamento", ${comPredio ? "com" : "sem"} prédio`,
     lugar: "Vídeo deste apartamento",
     salvar: (v, antes) =>
-      checkApartmentMedia(apartamento(buildingId, v), antes && apartamento(buildingId, antes.valor)),
-    esperado: (v) => apartamento(buildingId, v),
+      checkApartmentMedia(apartamento(comPredio, v), comPredio, antes && apartamento(comPredio, antes.valor)),
+    esperado: (v) => apartamento(comPredio, v),
   })),
 ];
 
@@ -119,21 +118,21 @@ for (const { nome, lugar, salvar, esperado } of CAMPOS) {
 describe("Validação ao gravar: entre campos", () => {
   it("vídeo de arquivo que estava em outro campo de Tour é recusado", () => {
     for (const [novo, anterior] of [
-      [apartamento(null, ARQUIVO), apartamento(null, undefined, ARQUIVO)],
-      [apartamento(null, undefined, ARQUIVO), apartamento(null, ARQUIVO)],
+      [apartamento(false, ARQUIVO), apartamento(false, undefined, ARQUIVO)],
+      [apartamento(false, undefined, ARQUIVO), apartamento(false, ARQUIVO)],
     ]) {
-      assert.equal(checkApartmentMedia(novo, anterior).ok, false);
+      assert.equal(checkApartmentMedia(novo, false, anterior).ok, false);
     }
   });
 
   it("um apartamento que sai do prédio mantém o vídeo de arquivo que já tinha em A Casa", () => {
-    const check = checkApartmentMedia(apartamento(null, undefined, ARQUIVO), apartamento("b1", undefined, ARQUIVO));
+    const check = checkApartmentMedia(apartamento(false, undefined, ARQUIVO), false, apartamento(true, undefined, ARQUIVO));
     assert.equal(check.ok, true);
   });
 
   it("o registro recebido não é alterado", () => {
-    const novo = apartamento(null, `youtube.com/watch?v=${ID}`);
-    checkApartmentMedia(novo);
-    assert.deepEqual(novo, apartamento(null, `youtube.com/watch?v=${ID}`));
+    const novo = apartamento(false, `youtube.com/watch?v=${ID}`);
+    checkApartmentMedia(novo, false);
+    assert.deepEqual(novo, apartamento(false, `youtube.com/watch?v=${ID}`));
   });
 });
