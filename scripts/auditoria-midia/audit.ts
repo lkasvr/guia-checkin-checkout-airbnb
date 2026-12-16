@@ -14,45 +14,47 @@ export type Records = {
   buildings: (StoredBuildingMedia & { name: string })[];
 };
 
-/** Um lugar de mídia e o registro em que ele está: o slug do apartamento ou o nome do prédio. */
-export type RecordedPlace = MediaPlace & { record: string };
+/** Um lugar de mídia com o registro em que ele está: o slug do apartamento ou o nome do prédio. */
+export type PlaceInRecord = MediaPlace & { record: string };
 
-/** Um vídeo do YouTube que pede atenção: o motivo e os lugares onde o link dele está guardado. */
-export type FlaggedVideo = { id: string; reason: string; places: RecordedPlace[] };
+/** Um lugar que guarda o link de um vídeo do YouTube, com o link já lido. */
+type LinkedPlace = PlaceInRecord & { link: VideoLink };
+
+/** Um link do YouTube que pede atenção: o motivo e os lugares onde ele está guardado. */
+export type FlaggedLink = { id: string; reason: string; places: PlaceInRecord[] };
 
 export type Audit = {
-  videoFiles: RecordedPlace[];
-  /** Vídeos que o hóspede não vai ver, ou vai ver com a orientação errada. */
-  problems: FlaggedVideo[];
-  /** Vídeos cuja consulta ao YouTube falhou: não se sabe se estão bem. */
-  unchecked: FlaggedVideo[];
+  videoFiles: PlaceInRecord[];
+  /** Links que não tocam no guia, ou tocam com a orientação errada. */
+  problems: FlaggedLink[];
+  /** Links cuja consulta ao YouTube falhou: não se sabe se estão bem. */
+  unchecked: FlaggedLink[];
 };
 
-function placesOf({ apartments, buildings }: Records): RecordedPlace[] {
+function placesInRecords({ apartments, buildings }: Records): PlaceInRecord[] {
   return [
     ...apartments.flatMap((row) => apartmentMedia(row).map((place) => ({ ...place, record: row.slug }))),
     ...buildings.flatMap((row) => buildingMedia(row).map((place) => ({ ...place, record: row.name }))),
   ];
 }
 
-/** Os lugares que guardam link do YouTube, com o link já lido, por ID do vídeo. */
-function linksByVideo(places: RecordedPlace[]): Map<string, (RecordedPlace & { link: VideoLink })[]> {
-  const byId = new Map<string, (RecordedPlace & { link: VideoLink })[]>();
-  for (const place of places) {
+/** Os lugares que guardam link de vídeo do YouTube, por ID do vídeo. */
+function linksByVideo(places: PlaceInRecord[]): Map<string, LinkedPlace[]> {
+  const linked = places.flatMap((place) => {
     const link = readYoutubeLink(place.value);
-    if (link.ok) byId.set(link.id, [...(byId.get(link.id) ?? []), { ...place, link }]);
-  }
-  return byId;
+    return link.ok ? [{ ...place, link }] : [];
+  });
+  return Map.groupBy(linked, ({ link }) => link.id);
 }
 
 /** Os IDs a consultar no oEmbed, uma vez cada um. */
 export function videoIdsOf(records: Records): string[] {
-  return [...linksByVideo(placesOf(records)).keys()];
+  return [...linksByVideo(placesInRecords(records)).keys()];
 }
 
 /** Confere os registros com as respostas do oEmbed, por ID. Vídeo sem resposta conta como não conferido. */
 export function audit(records: Records, responses: ReadonlyMap<string, OembedResult>): Audit {
-  const places = placesOf(records);
+  const places = placesInRecords(records);
   const result: Audit = {
     videoFiles: places.filter((place) => mediaKind(place.value) === "videoFile"),
     problems: [],
@@ -60,19 +62,18 @@ export function audit(records: Records, responses: ReadonlyMap<string, OembedRes
   };
   for (const [id, stored] of linksByVideo(places)) {
     const response = responses.get(id) ?? "network-failure";
-    const status = response === "network-failure" ? undefined : `HTTP ${response.status}`;
+    const answer = response === "network-failure" ? "falha de rede" : `HTTP ${response.status}`;
     // O mesmo vídeo pode estar guardado nas duas formas; para ler a resposta, qualquer uma serve.
-    const checked = readOembed(stored[0].link, response);
-    if (!checked.ok) {
-      result.problems.push({ id, reason: `${status}: ${checked.message}`, places: stored });
-    } else if (checked.warning) {
-      const reason = status ? `resposta inesperada do YouTube (${status})` : "falha de rede";
-      result.unchecked.push({ id, reason, places: stored });
+    const verdict = readOembed(stored[0].link, response);
+    if (!verdict.ok) {
+      result.problems.push({ id, reason: `${answer}: ${verdict.message}`, places: stored });
+    } else if (!verdict.checked) {
+      result.unchecked.push({ id, reason: `sem resposta que sirva do YouTube (${answer})`, places: stored });
     } else {
-      const turned = stored.filter(({ link }) => link.url !== checked.url);
-      if (turned.length > 0) {
-        const reason = `orientação diferente da guardada: pelo YouTube, o link é ${checked.url}`;
-        result.problems.push({ id, reason, places: turned });
+      const misoriented = stored.filter(({ link }) => link.url !== verdict.url);
+      if (misoriented.length > 0) {
+        const reason = `orientação diferente da guardada: pelo YouTube, o link é ${verdict.url}`;
+        result.problems.push({ id, reason, places: misoriented });
       }
     }
   }

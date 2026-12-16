@@ -127,14 +127,24 @@ describe("Leitura da resposta do oEmbed", () => {
 
   it("113×200 é Short: o link fica na forma /shorts/, seja qual for a forma colada", () => {
     for (const link of [WATCH, SHORTS]) {
-      assert.deepEqual(readOembed(link, { status: 200, width: 113, height: 200 }), { ok: true, id: ID, url: EM_PE });
+      assert.deepEqual(readOembed(link, { status: 200, width: 113, height: 200 }), {
+        ok: true,
+        checked: true,
+        id: ID,
+        url: EM_PE,
+      });
     }
   });
 
   it("outra medida é deitado: o link fica na forma youtu.be, seja qual for a forma colada", () => {
     for (const link of [WATCH, SHORTS]) {
       for (const [width, height] of [[200, 113], [200, 200]]) {
-        assert.deepEqual(readOembed(link, { status: 200, width, height }), { ok: true, id: ID, url: DEITADO });
+        assert.deepEqual(readOembed(link, { status: 200, width, height }), {
+          ok: true,
+          checked: true,
+          id: ID,
+          url: DEITADO,
+        });
       }
     }
   });
@@ -161,8 +171,8 @@ describe("Leitura da resposta do oEmbed", () => {
     const warning =
       "Não foi possível consultar o YouTube agora: a orientação do vídeo (deitado ou em pé) não foi conferida. Confira o vídeo no guia depois de salvar.";
     for (const result of ["network-failure", { status: 429 }, { status: 500 }, { status: 200 }] as const) {
-      assert.deepEqual(readOembed(SHORTS, result), { ok: true, id: ID, url: EM_PE, warning });
-      assert.deepEqual(readOembed(WATCH, result), { ok: true, id: ID, url: DEITADO, warning });
+      assert.deepEqual(readOembed(SHORTS, result), { ok: true, checked: false, id: ID, url: EM_PE, warning });
+      assert.deepEqual(readOembed(WATCH, result), { ok: true, checked: false, id: ID, url: DEITADO, warning });
     }
   });
 });

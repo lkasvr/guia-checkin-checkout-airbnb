@@ -90,18 +90,26 @@ const OEMBED_REFUSALS: ReadonlyMap<number, string> = new Map([
 const NOT_CHECKED =
   "Não foi possível consultar o YouTube agora: a orientação do vídeo (deitado ou em pé) não foi conferida. Confira o vídeo no guia depois de salvar.";
 
-/** Um link conferido no YouTube. Com `warning`, o YouTube não respondeu e a orientação é a do link colado. */
-export type CheckedLink = (VideoLink & { warning?: string }) | Refused;
+/**
+ * O que a consulta ao oEmbed diz de um link: aceito e conferido, com a orientação do YouTube; aceito
+ * sem conferir (`checked: false`), com a orientação do link colado e um aviso; ou recusado.
+ */
+export type OembedVerdict =
+  | (VideoLink & { checked: true })
+  | (VideoLink & { checked: false; warning: string })
+  | Refused;
 
 /**
- * O link lido por `readYoutubeLink`, depois da consulta ao oEmbed. Limite conhecido: um vídeo em pé com mais de 3
- * minutos não é Short, o oEmbed o informa como deitado, e ele fica na forma `youtu.be`.
+ * Lê a resposta do oEmbed para um link já lido por `readYoutubeLink`. Limite conhecido: um vídeo em
+ * pé com mais de 3 minutos não é Short, o oEmbed o informa como deitado, e ele fica na forma
+ * `youtu.be`.
  */
-export function readOembed(link: VideoLink, result: OembedResult): CheckedLink {
-  if (result === "network-failure") return { ...link, warning: NOT_CHECKED };
+export function readOembed(link: VideoLink, result: OembedResult): OembedVerdict {
+  const unchecked = { ...link, checked: false as const, warning: NOT_CHECKED };
+  if (result === "network-failure") return unchecked;
   const refusal = OEMBED_REFUSALS.get(result.status);
   if (refusal) return { ok: false, message: refusal };
   const { status, width, height } = result;
-  if (status !== 200 || width === undefined || height === undefined) return { ...link, warning: NOT_CHECKED };
-  return { ...link, url: height > width ? shortUrl(link.id) : landscapeUrl(link.id) };
+  if (status !== 200 || width === undefined || height === undefined) return unchecked;
+  return { ...link, checked: true, url: height > width ? shortUrl(link.id) : landscapeUrl(link.id) };
 }

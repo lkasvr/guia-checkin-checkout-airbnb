@@ -1,9 +1,9 @@
-import { passed, type Audit, type FlaggedVideo, type RecordedPlace } from "./audit";
+import { passed, type Audit, type FlaggedLink, type PlaceInRecord } from "./audit";
 
 const TABLES = { Apartment: "apartamento", Building: "prédio" };
 
 /** O caminho como se lê em código: `overrides.patches.checkin.edited["t:chegou-de-carro"].video.src`. */
-function formatPath({ column, path }: RecordedPlace): string {
+function formatPath({ column, path }: PlaceInRecord): string {
   return path.reduce<string>((text, key) => {
     if (typeof key === "number") return `${text}[${key}]`;
     return /^[a-z_]\w*$/i.test(key) ? `${text}.${key}` : `${text}[${JSON.stringify(key)}]`;
@@ -11,11 +11,11 @@ function formatPath({ column, path }: RecordedPlace): string {
 }
 
 /** Onde o valor está e, sozinho na linha de baixo, o valor como está gravado, pronto para copiar. */
-function formatPlace(place: RecordedPlace, indent: string): string[] {
+function formatPlace(place: PlaceInRecord, indent: string): string[] {
   return [`${indent}${TABLES[place.table]} ${place.record} · ${formatPath(place)}`, `${indent}  ${place.value}`];
 }
 
-const formatVideo = ({ id, reason, places }: FlaggedVideo): string[] => [
+const formatLink = ({ id, reason, places }: FlaggedLink): string[] => [
   `  ${id} · ${reason}`,
   ...places.flatMap((place) => formatPlace(place, "    ")),
 ];
@@ -28,10 +28,10 @@ export function formatReport(audit: Audit): string {
     ...videoFiles.flatMap((place) => formatPlace(place, "  ")),
     "",
     `Links do YouTube com problema: ${problems.length}`,
-    ...problems.flatMap(formatVideo),
+    ...problems.flatMap(formatLink),
     "",
     `Links do YouTube não conferidos: ${unchecked.length}`,
-    ...unchecked.flatMap(formatVideo),
+    ...unchecked.flatMap(formatLink),
     "",
     passed(audit)
       ? "A auditoria passou: nenhum vídeo de arquivo e nenhum link do YouTube com problema."

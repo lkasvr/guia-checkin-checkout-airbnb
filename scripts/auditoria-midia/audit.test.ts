@@ -133,9 +133,9 @@ describe("Auditoria: links do YouTube", () => {
   it("o link cuja consulta falhou, ou nem foi feita, sai como não conferido e impede passar", () => {
     const records = { apartments: [comTour("101", `https://youtu.be/${ID}`)] };
     const casos: [Record<string, OembedResult>, string][] = [
-      [{ [ID]: "network-failure" }, "falha de rede"],
-      [{ [ID]: { status: 429 } }, "resposta inesperada do YouTube (HTTP 429)"],
-      [{}, "falha de rede"],
+      [{ [ID]: "network-failure" }, "sem resposta que sirva do YouTube (falha de rede)"],
+      [{ [ID]: { status: 429 } }, "sem resposta que sirva do YouTube (HTTP 429)"],
+      [{}, "sem resposta que sirva do YouTube (falha de rede)"],
     ];
     for (const [respostas, motivo] of casos) {
       const relatorio = auditar(records, respostas);
