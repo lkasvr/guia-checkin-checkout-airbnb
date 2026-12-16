@@ -13,6 +13,7 @@ import {
   type ApartmentOverrides,
   type BuildingTemplate,
 } from "@/data/buildApartmentContent";
+import { checkApartmentMedia } from "@/data/mediaOnSave";
 import { slugify } from "@/lib/slug";
 import { cleanUnit } from "@/lib/unit";
 import type { Apartment } from "@/data/types";
@@ -42,16 +43,18 @@ export async function requireAdmin(): Promise<void> {
   if (session?.user?.role !== "ADMIN") throw new Error("Acesso restrito");
 }
 
+/** O prédio escolhido para um apartamento; `id` nulo é um prédio que ainda não existe. */
+type ChosenBuilding = { name: string; id: string | null; template: BuildingTemplate };
+
 /**
  * Acha o prédio pelo nome, sem diferenciar maiúsculas nem espaços nas pontas,
- * ou cria um novo com o modelo de prédio novo (`newBuildingTemplate`). É a
- * mesma escolha da prévia do cadastro (`apartmentPreview`), para o guia gravado
- * ser o que a prévia mostrou. Nome vazio = apartamento sem prédio (`null`),
- * comportamento igual ao de antes desse recurso existir.
+ * ou devolve o modelo de prédio novo (`newBuildingTemplate`), que
+ * `ensureBuilding` grava depois. É a mesma escolha da prévia do cadastro
+ * (`apartmentPreview`), para o guia gravado ser o que a prévia mostrou. Nome
+ * vazio = apartamento sem prédio (`null`), comportamento igual ao de antes
+ * desse recurso existir. Não grava nada: uma recusa não deixa prédio para trás.
  */
-async function resolveBuilding(
-  name: string,
-): Promise<({ id: string } & BuildingTemplate) | null> {
+async function chooseBuilding(name: string): Promise<ChosenBuilding | null> {
   const trimmed = name.trim();
   if (!trimmed) return null;
 
@@ -62,14 +65,19 @@ async function resolveBuilding(
     await prisma.building.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
   );
   const row = known && (await prisma.building.findUnique({ where: { id: known.id } }));
-  if (row) return { id: row.id, ...toBuildingTemplate(row) };
+  if (row) return { name: trimmed, id: row.id, template: toBuildingTemplate(row) };
+  return { name: trimmed, id: null, template: newBuildingTemplate() };
+}
 
-  const template = newBuildingTemplate();
-  const building = await prisma.building.upsert({
-    where: { name: trimmed },
+/** O id do prédio escolhido, criando o que ainda não existe. */
+async function ensureBuilding(building: ChosenBuilding | null): Promise<string | null> {
+  if (!building || building.id) return building?.id ?? null;
+  const { name, template } = building;
+  const created = await prisma.building.upsert({
+    where: { name },
     update: {},
     create: {
-      name: trimmed,
+      name,
       rules: template.rules as object,
       home: template.home as object,
       amenities: template.amenities as object,
@@ -78,8 +86,29 @@ async function resolveBuilding(
       checkinTemplate: template.checkinTemplate as object,
       checkoutTemplate: template.checkoutTemplate as object,
     },
+    select: { id: true },
   });
-  return { id: building.id, ...toBuildingTemplate(building) };
+  return created.id;
+}
+
+/**
+ * O registro que vai ao banco, com a mídia já validada (`checkApartmentMedia`),
+ * ou a recusa. `previous` é o apartamento como está gravado, na edição.
+ */
+function checkedRecord(
+  payload: ApartmentWizardPayload,
+  hostName: string,
+  building: ChosenBuilding | null,
+  previous?: { content: unknown; overrides: unknown; buildingId: string | null },
+) {
+  const record = buildApartmentRecord(
+    payload,
+    hostName,
+    previous?.content as Apartment | undefined,
+    building?.template ?? null,
+  );
+  // O prédio novo ainda não tem id; para a validação, basta saber que há um.
+  return checkApartmentMedia({ ...record, buildingId: building && (building.id ?? building.name) }, previous);
 }
 
 export async function createHost(formData: FormData) {
@@ -209,13 +238,11 @@ export async function createApartmentDetailed(
   const taken = await prisma.apartment.findUnique({ where: { slug }, select: { id: true } });
   if (taken) return slugInUse(slug);
 
-  const building = await resolveBuilding(payload.building);
-  const { content, overrides } = buildApartmentRecord(
-    payload,
-    host.name ?? host.email,
-    undefined,
-    building,
-  );
+  const building = await chooseBuilding(payload.building);
+  const checked = checkedRecord(payload, host.name ?? host.email, building);
+  if (!checked.ok) return checked;
+  const { content, overrides } = checked.row;
+  const buildingId = await ensureBuilding(building);
 
   try {
     await prisma.apartment.create({
@@ -226,7 +253,7 @@ export async function createApartmentDetailed(
         active: true,
         content: content as object,
         internalNotes: payload.internalNotes || null,
-        buildingId: building?.id ?? null,
+        buildingId,
         overrides: overrides as object,
       },
     });
@@ -259,6 +286,8 @@ export async function updateApartmentDetailed(
     where: { id: apartmentId },
     select: {
       content: true,
+      overrides: true,
+      buildingId: true,
       hostId: true,
       host: { select: { name: true, email: true } },
       updatedAt: true,
@@ -283,13 +312,11 @@ export async function updateApartmentDetailed(
   });
   if (taken) return slugInUse(slug);
 
-  const building = await resolveBuilding(payload.building);
-  const { content, overrides } = buildApartmentRecord(
-    payload,
-    apt.host.name ?? apt.host.email,
-    apt.content as unknown as Apartment,
-    building,
-  );
+  const building = await chooseBuilding(payload.building);
+  const checked = checkedRecord(payload, apt.host.name ?? apt.host.email, building, apt);
+  if (!checked.ok) return checked;
+  const { content, overrides } = checked.row;
+  const buildingId = await ensureBuilding(building);
 
   try {
     await prisma.apartment.update({
@@ -299,7 +326,7 @@ export async function updateApartmentDetailed(
         label,
         content: content as object,
         internalNotes: payload.internalNotes || null,
-        buildingId: building?.id ?? null,
+        buildingId,
         overrides: overrides as object,
       },
     });

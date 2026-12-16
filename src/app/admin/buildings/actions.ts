@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { requireAdmin } from "@/app/admin/actions";
+import { checkBuildingMedia } from "@/data/mediaOnSave";
 import {
   amenitiesToContent,
   checkinToContent,
@@ -86,7 +87,7 @@ export type BuildingActionResult = { ok: true; id: string } | { ok: false; error
 /**
  * Cria um prédio do zero (ou a partir de seções copiadas de outro, já
  * aplicadas no formulário antes de salvar). Nome precisa ser único — ao
- * contrário do `resolveBuilding` implícito (que reaproveita em silêncio
+ * contrário do `ensureBuilding` implícito (que reaproveita em silêncio
  * quando o nome já existe), aqui é uma criação explícita: colisão é recusa.
  */
 export async function createBuilding(
@@ -101,8 +102,11 @@ export async function createBuilding(
   const taken = await prisma.building.findUnique({ where: { name: trimmed }, select: { id: true } });
   if (taken) return { ok: false, error: `Já existe um prédio chamado "${trimmed}"` };
 
+  const checked = checkBuildingMedia(buildData(payload));
+  if (!checked.ok) return checked;
+
   const building = await prisma.building.create({
-    data: { name: trimmed, ...buildData(payload) },
+    data: { name: trimmed, ...checked.row },
   });
   revalidatePath("/admin");
   return { ok: true, id: building.id };
@@ -129,7 +133,16 @@ export async function updateBuilding(
 
   const building = await prisma.building.findUnique({
     where: { id: buildingId },
-    select: { id: true, updatedAt: true },
+    select: {
+      updatedAt: true,
+      home: true,
+      checkinTemplate: true,
+      amenities: true,
+      tourism: true,
+      dining: true,
+      defaultHeroImg: true,
+      defaultFooterImg: true,
+    },
   });
   if (!building) return { ok: false, error: "Prédio não encontrado" };
   if (expectedUpdatedAt && building.updatedAt.toISOString() !== expectedUpdatedAt) {
@@ -140,9 +153,12 @@ export async function updateBuilding(
     };
   }
 
+  const checked = checkBuildingMedia(buildData(payload), building);
+  if (!checked.ok) return checked;
+
   await prisma.building.update({
     where: { id: buildingId },
-    data: buildData(payload),
+    data: checked.row,
   });
   revalidatePath("/admin");
   revalidatePath(`/admin/buildings/${buildingId}/edit`);

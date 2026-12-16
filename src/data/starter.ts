@@ -32,7 +32,7 @@ function starterSections(): StarterSections {
  * O conteúdo com que um prédio nasce pelo cadastro de apartamento, quando o
  * "Edifício" digitado ainda não existe: as regras de convivência padrão, os
  * subtítulos do conteúdo inicial, o check-in com o cartão "Antes de chegar", o
- * check-out vazio e as outras seções vazias. `resolveBuilding` grava este
+ * check-out vazio e as outras seções vazias. `ensureBuilding` grava este
  * conteúdo, e a prévia do cadastro o usa para mostrar o guia que vai ser gravado.
  *
  * A tela "Novo prédio" tem os próprios valores iniciais.
