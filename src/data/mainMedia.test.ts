@@ -421,4 +421,14 @@ describe("Biblioteca de equipamentos: a mídia que o item mostra de fato", () =>
     assert.equal(removido.title.pt, "Título do apartamento");
     assert.ok(!("media" in removido));
   });
+
+  it("a cópia antiga de A Casa, que o guia não mostra, não vence o item editado", () => {
+    const { content, patches } = cadastrarComFogao(predio, removerMidia);
+    const comCopia = { ...content, home: { ...predio.home, accordions: [{ ...fogao, media: "/media/antiga.webp" }] } };
+    const fonte = apartmentSource(
+      { label: "Ap 2202", updatedAt: new Date("2026-12-14"), content: comCopia, overrides: { patches } },
+      predio.home,
+    );
+    assert.ok(!("media" in collectEquipment([fonte])[0].accordion));
+  });
 });

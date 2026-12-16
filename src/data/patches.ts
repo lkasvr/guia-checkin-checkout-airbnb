@@ -334,11 +334,11 @@ function matchPatch<T extends { id?: string }, V = never>(
     const m = byId.get(id);
     if (m && !seen.has(id)) {
       seen.add(id);
-      const own = main ? editedFromCopy(m, item, main) : sameContent(m, item) ? undefined : item;
-      if (!own) {
+      const differs = main ? editedFromCopy(m, item, main) : !sameContent(m, item) && item;
+      if (!differs) {
         ownFinal.push(m);
       } else {
-        const e = { ...own, id };
+        const e = { ...differs, id };
         edited[id] = e;
         ownFinal.push(e);
       }

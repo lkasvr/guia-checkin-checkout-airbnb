@@ -77,7 +77,8 @@ export function apartmentSource(
   return {
     label: apt.label,
     updatedAt: apt.updatedAt,
-    accordions: content?.home?.accordions ?? [],
+    // Com prédio e Ajustes, o guia não mostra A Casa gravada no conteúdo: é cópia do modo antigo.
+    accordions: buildingHome !== undefined && patches ? [] : (content?.home?.accordions ?? []),
     patches,
     buildingAccordions: (buildingHome as Apartment["home"] | null | undefined)?.accordions ?? [],
   };
