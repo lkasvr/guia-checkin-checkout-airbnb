@@ -1,6 +1,6 @@
 import type { Lang } from "@/data/idioma";
 import type { Apartment } from "@/data/types";
-import { isVideoUrl } from "@/lib/miniatura";
+import { mediaKind } from "@/lib/mediaKind";
 import { isShort, readYoutubeLink, youtubeMiniatura, youtubePlayerUrl } from "@/lib/youtube";
 
 /**
@@ -24,7 +24,7 @@ function videoShown(value: string, lang: Lang): YoutubeShown | VideoFileShown | 
       portrait: isShort(link),
     };
   }
-  return isVideoUrl(value) ? { kind: "videoFile", src: value } : undefined;
+  return mediaKind(value) === "videoFile" ? { kind: "videoFile", src: value } : undefined;
 }
 
 /** O que o guia montado mostra em cada lugar de mídia, no idioma dado. */

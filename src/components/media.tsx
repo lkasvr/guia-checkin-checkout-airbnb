@@ -33,8 +33,8 @@ export function YoutubePlayer({
 }) {
   const { t } = useLang();
   const [playing, setPlaying] = useState(false);
-  const checkMiniatura = (result: Parameters<typeof videoIsOffAir>[0]) => {
-    if (videoIsOffAir(result)) onOffAir();
+  const checkMiniatura = (width: number) => {
+    if (videoIsOffAir(width)) onOffAir();
   };
   return (
     <div
@@ -62,16 +62,16 @@ export function YoutubePlayer({
           <img
             // A imagem que terminou de carregar antes da hidratação não dispara `onLoad` nem `onError`.
             ref={(img) => {
-              if (img?.complete) checkMiniatura(img.naturalWidth || "load-failed");
+              if (img?.complete) checkMiniatura(img.naturalWidth);
             }}
             src={video.miniatura}
             alt=""
             onLoad={(e) => checkMiniatura(e.currentTarget.naturalWidth)}
-            onError={() => checkMiniatura("load-failed")}
+            onError={() => checkMiniatura(0)}
             className="absolute inset-0 h-full w-full object-cover"
           />
-          {/* eslint-disable-next-line @next/next/no-img-element -- o ícone oficial do YouTube (brand.youtube/youtube-icon), sem alteração; a margem do arquivo é a área livre dele */}
-          <img src="/media/youtube-icon.png" alt="" width={1255} height={1075} className="relative h-auto w-[104px]" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- o ícone oficial do YouTube (brand.youtube/youtube-icon), só reduzido; a margem do arquivo é a área livre dele */}
+          <img src="/media/youtube-icon.png" alt="" width={312} height={267} className="relative h-auto w-[104px]" />
         </button>
       )}
     </div>

@@ -37,7 +37,7 @@ function withValueAt<T>(source: T, [key, ...rest]: Path, value: string): T {
   return copy as T;
 }
 
-function check<Row>(row: Row, places: MediaPlace[], previous: Row | undefined): MediaCheck<Row> {
+function check<Row>(row: Row, places: MediaPlace[], previous: unknown): MediaCheck<Row> {
   let checked = row;
   for (const place of places) {
     if (place.placeKind !== "tour") continue;
@@ -54,11 +54,12 @@ function check<Row>(row: Row, places: MediaPlace[], previous: Row | undefined): 
   return { ok: true, row: checked };
 }
 
-type ApartmentRow = StoredApartmentMedia & { buildingId: string | null };
-
 /** Valida a mídia de um apartamento que vai ser gravado. */
-export function checkApartmentMedia<Row extends ApartmentRow>(row: Row, previous?: ApartmentRow): MediaCheck<Row> {
-  return check<ApartmentRow>(row, apartmentMedia(row), previous) as MediaCheck<Row>;
+export function checkApartmentMedia<Row extends StoredApartmentMedia & { buildingId: string | null }>(
+  row: Row,
+  previous?: StoredApartmentMedia,
+): MediaCheck<Row> {
+  return check(row, apartmentMedia(row), previous);
 }
 
 /** Valida a mídia de um prédio que vai ser gravado. */
@@ -66,5 +67,5 @@ export function checkBuildingMedia<Row extends StoredBuildingMedia>(
   row: Row,
   previous?: StoredBuildingMedia,
 ): MediaCheck<Row> {
-  return check<StoredBuildingMedia>(row, buildingMedia(row), previous) as MediaCheck<Row>;
+  return check(row, buildingMedia(row), previous);
 }

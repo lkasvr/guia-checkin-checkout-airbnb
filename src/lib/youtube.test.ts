@@ -246,7 +246,7 @@ describe("O que o guia usa de um link", () => {
 
 describe("Vídeo fora do ar, pela Miniatura", () => {
   it("a Miniatura que falhou ou tem 120 px de largura esconde o vídeo; a de 480 px mostra", () => {
-    assert.equal(videoIsOffAir("load-failed"), true);
+    assert.equal(videoIsOffAir(0), true);
     assert.equal(videoIsOffAir(120), true);
     assert.equal(videoIsOffAir(480), false);
   });

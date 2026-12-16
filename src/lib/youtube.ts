@@ -143,10 +143,10 @@ export function youtubePlayerUrl({ id }: VideoLink, lang: string): string {
 const OFF_AIR_MINIATURA_WIDTH = 120;
 
 /**
- * Se o vídeo saiu do ar, pelo carregamento da Miniatura: a largura com que ela carregou, ou a falha.
+ * Se o vídeo saiu do ar, pela largura com que a Miniatura carregou; 0 é a falha de carregamento.
  * O endereço de um vídeo fora do ar responde 404 com a imagem genérica, e cada navegador pode
  * tratar isso como falha ou como imagem carregada.
  */
-export function videoIsOffAir(miniatura: number | "load-failed"): boolean {
-  return miniatura === "load-failed" || miniatura === OFF_AIR_MINIATURA_WIDTH;
+export function videoIsOffAir(miniaturaWidth: number): boolean {
+  return miniaturaWidth === 0 || miniaturaWidth === OFF_AIR_MINIATURA_WIDTH;
 }

@@ -71,7 +71,8 @@ async function chooseBuilding(name: string): Promise<ChosenBuilding | null> {
 
 /** O id do prédio escolhido, criando o que ainda não existe. */
 async function ensureBuilding(building: ChosenBuilding | null): Promise<string | null> {
-  if (!building || building.id) return building?.id ?? null;
+  if (!building) return null;
+  if (building.id) return building.id;
   const { name, template } = building;
   const created = await prisma.building.upsert({
     where: { name },
@@ -99,7 +100,7 @@ function checkedRecord(
   payload: ApartmentWizardPayload,
   hostName: string,
   building: ChosenBuilding | null,
-  previous?: { content: unknown; overrides: unknown; buildingId: string | null },
+  previous?: { content: unknown; overrides: unknown },
 ) {
   const record = buildApartmentRecord(
     payload,
@@ -107,8 +108,11 @@ function checkedRecord(
     previous?.content as Apartment | undefined,
     building?.template ?? null,
   );
-  // O prédio novo ainda não tem id; para a validação, basta saber que há um.
-  return checkApartmentMedia({ ...record, buildingId: building && (building.id ?? building.name) }, previous);
+  // O prédio novo ainda não tem id: para a validação, basta saber que há um. Esse valor não sai daqui.
+  const checked = checkApartmentMedia({ ...record, buildingId: building && (building.id ?? "novo") }, previous);
+  if (!checked.ok) return checked;
+  const { content, overrides } = checked.row;
+  return { ok: true as const, content, overrides };
 }
 
 export async function createHost(formData: FormData) {
@@ -241,7 +245,7 @@ export async function createApartmentDetailed(
   const building = await chooseBuilding(payload.building);
   const checked = checkedRecord(payload, host.name ?? host.email, building);
   if (!checked.ok) return checked;
-  const { content, overrides } = checked.row;
+  const { content, overrides } = checked;
   const buildingId = await ensureBuilding(building);
 
   try {
@@ -287,7 +291,6 @@ export async function updateApartmentDetailed(
     select: {
       content: true,
       overrides: true,
-      buildingId: true,
       hostId: true,
       host: { select: { name: true, email: true } },
       updatedAt: true,
@@ -315,7 +318,7 @@ export async function updateApartmentDetailed(
   const building = await chooseBuilding(payload.building);
   const checked = checkedRecord(payload, apt.host.name ?? apt.host.email, building, apt);
   if (!checked.ok) return checked;
-  const { content, overrides } = checked.row;
+  const { content, overrides } = checked;
   const buildingId = await ensureBuilding(building);
 
   try {
