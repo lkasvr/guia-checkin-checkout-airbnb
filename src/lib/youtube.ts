@@ -15,10 +15,10 @@ const NOT_A_VIDEO =
 type Refused = { ok: false; message: string };
 
 /**
- * O que se sabe de um link só de olhar para ele. `url` é a forma canônica com a orientação que o
- * próprio link diz: em pé se veio como `/shorts/`, deitado em qualquer outro formato.
+ * O que se sabe do link de um vídeo só de olhar para ele. `url` é a forma canônica com a orientação
+ * que o próprio link diz: em pé se veio como `/shorts/`, deitado em qualquer outro formato.
  */
-export type YoutubeLink = { ok: true; id: string; url: string } | Refused;
+export type VideoLink = { ok: true; id: string; url: string };
 
 const VIDEO_ID = /^[\w-]{11}$/;
 /** Têm 11 caracteres, mas em `/embed/` não são ID: incorporam uma playlist e a transmissão de um canal. */
@@ -44,24 +44,21 @@ function parseUrl(text: string): URL | undefined {
   }
 }
 
-/** O trecho do endereço onde cada formato traz o ID, e se o formato é o de Short. */
-function findId({ host, pathname, searchParams }: URL): { id: string | null; short: boolean } {
+/** O trecho do endereço onde cada formato traz o ID. */
+function findId({ host, pathname, searchParams }: URL): string | null {
   const [, first, second, ...rest] = pathname.split("/");
-  if (host === "youtu.be" && second === undefined) return { id: first, short: false };
-  if (YOUTUBE_HOSTS.has(host) && pathname === "/watch") return { id: searchParams.get("v"), short: false };
+  if (host === "youtu.be" && second === undefined) return first;
+  if (YOUTUBE_HOSTS.has(host) && pathname === "/watch") return searchParams.get("v");
   const formats = YOUTUBE_HOSTS.has(host) ? ["shorts", "embed", "live"] : NOCOOKIE_HOSTS.has(host) ? ["embed"] : [];
-  if (formats.includes(first) && second !== undefined && rest.length === 0) {
-    return { id: second, short: first === "shorts" };
-  }
-  return { id: null, short: false };
+  return formats.includes(first) && rest.length === 0 ? second : null;
 }
 
 /** Lê o link de um vídeo do YouTube, em qualquer formato que o YouTube dá; recusa todo o resto. */
-export function readYoutubeLink(text: string): YoutubeLink {
+export function readYoutubeLink(text: string): VideoLink | Refused {
   const url = parseUrl(text);
-  const { id, short } = url ? findId(url) : { id: null, short: false };
+  const id = url && findId(url);
   if (!id || !VIDEO_ID.test(id) || NOT_IDS.has(id)) return { ok: false, message: NOT_A_VIDEO };
-  return { ok: true, id, url: short ? shortUrl(id) : landscapeUrl(id) };
+  return { ok: true, id, url: url.pathname.startsWith("/shorts/") ? shortUrl(id) : landscapeUrl(id) };
 }
 
 /**
@@ -94,15 +91,13 @@ const NOT_CHECKED =
   "Não foi possível consultar o YouTube agora: a orientação do vídeo (deitado ou em pé) não foi conferida. Confira o vídeo no guia depois de salvar.";
 
 /** Um link conferido no YouTube. Com `warning`, o YouTube não respondeu e a orientação é a do link colado. */
-export type CheckedLink = { ok: true; id: string; url: string; warning?: string } | Refused;
+export type CheckedLink = (VideoLink & { warning?: string }) | Refused;
 
 /**
- * O link colado, depois da consulta ao oEmbed. Limite conhecido: um vídeo em pé com mais de 3
+ * O link lido por `readYoutubeLink`, depois da consulta ao oEmbed. Limite conhecido: um vídeo em pé com mais de 3
  * minutos não é Short, o oEmbed o informa como deitado, e ele fica na forma `youtu.be`.
  */
-export function readOembed(text: string, result: OembedResult): CheckedLink {
-  const link = readYoutubeLink(text);
-  if (!link.ok) return link;
+export function readOembed(link: VideoLink, result: OembedResult): CheckedLink {
   if (result === "network-failure") return { ...link, warning: NOT_CHECKED };
   const refusal = OEMBED_REFUSALS.get(result.status);
   if (refusal) return { ok: false, message: refusal };

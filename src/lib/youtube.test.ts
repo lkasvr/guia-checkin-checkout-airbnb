@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { oembedUrl, readOembed, readYoutubeLink } from "@/lib/youtube";
+import { oembedUrl, readOembed, readYoutubeLink, type VideoLink } from "@/lib/youtube";
 
 const ID = "dQw4w9WgXcQ";
 const NAO_E_VIDEO =
@@ -116,19 +116,25 @@ describe("Consulta ao oEmbed", () => {
 });
 
 describe("Leitura da resposta do oEmbed", () => {
-  const WATCH = `https://www.youtube.com/watch?v=${ID}&t=5`;
-  const SHORTS = `https://youtube.com/shorts/${ID}?si=abc`;
+  /** O link colado, já lido, como o painel e os scripts o entregam à leitura da resposta. */
+  const colado = (text: string): VideoLink => {
+    const link = readYoutubeLink(text);
+    assert.ok(link.ok, text);
+    return link;
+  };
+  const WATCH = colado(`https://www.youtube.com/watch?v=${ID}&t=5`);
+  const SHORTS = colado(`https://youtube.com/shorts/${ID}?si=abc`);
 
   it("113×200 é Short: o link fica na forma /shorts/, seja qual for a forma colada", () => {
     for (const link of [WATCH, SHORTS]) {
-      assert.deepEqual(readOembed(link, { status: 200, width: 113, height: 200 }), { ok: true, id: ID, url: EM_PE }, link);
+      assert.deepEqual(readOembed(link, { status: 200, width: 113, height: 200 }), { ok: true, id: ID, url: EM_PE });
     }
   });
 
   it("outra medida é deitado: o link fica na forma youtu.be, seja qual for a forma colada", () => {
     for (const link of [WATCH, SHORTS]) {
       for (const [width, height] of [[200, 113], [200, 200]]) {
-        assert.deepEqual(readOembed(link, { status: 200, width, height }), { ok: true, id: ID, url: DEITADO }, link);
+        assert.deepEqual(readOembed(link, { status: 200, width, height }), { ok: true, id: ID, url: DEITADO });
       }
     }
   });
@@ -158,12 +164,5 @@ describe("Leitura da resposta do oEmbed", () => {
       assert.deepEqual(readOembed(SHORTS, result), { ok: true, id: ID, url: EM_PE, warning });
       assert.deepEqual(readOembed(WATCH, result), { ok: true, id: ID, url: DEITADO, warning });
     }
-  });
-
-  it("link que não é de vídeo do YouTube é recusado, seja qual for a resposta", () => {
-    assert.deepEqual(readOembed("https://vimeo.com/1", { status: 200, width: 200, height: 113 }), {
-      ok: false,
-      message: NAO_E_VIDEO,
-    });
   });
 });

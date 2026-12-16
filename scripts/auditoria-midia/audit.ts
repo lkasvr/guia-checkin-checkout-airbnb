@@ -6,7 +6,7 @@ import {
   type StoredBuildingMedia,
 } from "../../src/data/storedMedia";
 import { mediaKind } from "../../src/lib/mediaKind";
-import { readOembed, readYoutubeLink, type OembedResult } from "../../src/lib/youtube";
+import { readOembed, readYoutubeLink, type OembedResult, type VideoLink } from "../../src/lib/youtube";
 
 /** Os apartamentos e os prédios como estão no banco, com o que os identifica. */
 export type Records = {
@@ -35,25 +35,19 @@ function placesOf({ apartments, buildings }: Records): RecordedPlace[] {
   ];
 }
 
-/** Os lugares que guardam link do YouTube, por ID do vídeo. */
-function placesByVideo(places: RecordedPlace[]): Map<string, RecordedPlace[]> {
-  const byId = new Map<string, RecordedPlace[]>();
+/** Os lugares que guardam link do YouTube, com o link já lido, por ID do vídeo. */
+function linksByVideo(places: RecordedPlace[]): Map<string, (RecordedPlace & { link: VideoLink })[]> {
+  const byId = new Map<string, (RecordedPlace & { link: VideoLink })[]>();
   for (const place of places) {
     const link = readYoutubeLink(place.value);
-    if (link.ok) byId.set(link.id, [...(byId.get(link.id) ?? []), place]);
+    if (link.ok) byId.set(link.id, [...(byId.get(link.id) ?? []), { ...place, link }]);
   }
   return byId;
 }
 
 /** Os IDs a consultar no oEmbed, uma vez cada um. */
 export function videoIdsOf(records: Records): string[] {
-  return [...placesByVideo(placesOf(records)).keys()];
-}
-
-/** O link guardado diz uma orientação, e o link certo, outra. */
-function isTurned(stored: string, right: string): boolean {
-  const link = readYoutubeLink(stored);
-  return link.ok && link.url !== right;
+  return [...linksByVideo(placesOf(records)).keys()];
 }
 
 /** Confere os registros com as respostas do oEmbed, por ID. Vídeo sem resposta conta como não conferido. */
@@ -64,20 +58,20 @@ export function audit(records: Records, responses: ReadonlyMap<string, OembedRes
     problems: [],
     unchecked: [],
   };
-  for (const [id, stored] of placesByVideo(places)) {
+  for (const [id, stored] of linksByVideo(places)) {
     const response = responses.get(id) ?? "network-failure";
     const status = response === "network-failure" ? undefined : `HTTP ${response.status}`;
-    // A recusa e a falha não dependem da forma do link: qualquer um dos lugares serve para ler a resposta.
-    const link = readOembed(stored[0].value, response);
-    if (!link.ok) {
-      result.problems.push({ id, reason: `${status}: ${link.message}`, places: stored });
-    } else if (link.warning) {
+    // O mesmo vídeo pode estar guardado nas duas formas; para ler a resposta, qualquer uma serve.
+    const checked = readOembed(stored[0].link, response);
+    if (!checked.ok) {
+      result.problems.push({ id, reason: `${status}: ${checked.message}`, places: stored });
+    } else if (checked.warning) {
       const reason = status ? `resposta inesperada do YouTube (${status})` : "falha de rede";
       result.unchecked.push({ id, reason, places: stored });
     } else {
-      const turned = stored.filter((place) => isTurned(place.value, link.url));
+      const turned = stored.filter(({ link }) => link.url !== checked.url);
       if (turned.length > 0) {
-        const reason = `orientação diferente da guardada: pelo YouTube, o link é ${link.url}`;
+        const reason = `orientação diferente da guardada: pelo YouTube, o link é ${checked.url}`;
         result.problems.push({ id, reason, places: turned });
       }
     }
