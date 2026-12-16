@@ -78,28 +78,36 @@ function buildData(payload: BuildingEditPayload) {
 }
 
 /**
+ * Resultado das ações do editor do prédio, no mesmo formato de
+ * `ApartmentActionResult`, com o id do prédio a mais no sucesso. A recusa volta
+ * como `{ ok: false, error }`: em produção o Next esconde a mensagem de qualquer
+ * erro lançado. Erro inesperado (banco, sessão) continua sendo lançado.
+ */
+export type BuildingActionResult = { ok: true; id: string } | { ok: false; error: string };
+
+/**
  * Cria um prédio do zero (ou a partir de seções copiadas de outro, já
  * aplicadas no formulário antes de salvar). Nome precisa ser único — ao
  * contrário do `resolveBuilding` implícito (que reaproveita em silêncio
- * quando o nome já existe), aqui é uma criação explícita: colisão é erro.
+ * quando o nome já existe), aqui é uma criação explícita: colisão é recusa.
  */
 export async function createBuilding(
   name: string,
   payload: BuildingEditPayload,
-): Promise<{ id: string }> {
+): Promise<BuildingActionResult> {
   await requireAdmin();
 
   const trimmed = name.trim();
-  if (!trimmed) throw new Error("Informe o nome do prédio");
+  if (!trimmed) return { ok: false, error: "Informe o nome do prédio" };
 
   const taken = await prisma.building.findUnique({ where: { name: trimmed }, select: { id: true } });
-  if (taken) throw new Error(`Já existe um prédio chamado "${trimmed}"`);
+  if (taken) return { ok: false, error: `Já existe um prédio chamado "${trimmed}"` };
 
   const building = await prisma.building.create({
     data: { name: trimmed, ...buildData(payload) },
   });
   revalidatePath("/admin");
-  return { id: building.id };
+  return { ok: true, id: building.id };
 }
 
 /**
@@ -118,18 +126,20 @@ export async function updateBuilding(
   buildingId: string,
   payload: BuildingEditPayload,
   expectedUpdatedAt?: string,
-) {
+): Promise<BuildingActionResult> {
   await requireAdmin();
 
   const building = await prisma.building.findUnique({
     where: { id: buildingId },
     select: { id: true, updatedAt: true },
   });
-  if (!building) throw new Error("Prédio não encontrado");
+  if (!building) return { ok: false, error: "Prédio não encontrado" };
   if (expectedUpdatedAt && building.updatedAt.toISOString() !== expectedUpdatedAt) {
-    throw new Error(
-      "Este prédio foi alterado em outra aba ou sessão depois que esta página abriu — recarregue a página e refaça a edição, pra não sobrescrever a mudança mais recente.",
-    );
+    return {
+      ok: false,
+      error:
+        "Este prédio foi alterado em outra aba ou sessão depois que esta página abriu — recarregue a página e refaça a edição, pra não sobrescrever a mudança mais recente.",
+    };
   }
 
   await prisma.building.update({
@@ -138,4 +148,5 @@ export async function updateBuilding(
   });
   revalidatePath("/admin");
   revalidatePath(`/admin/buildings/${buildingId}/edit`);
+  return { ok: true, id: buildingId };
 }
