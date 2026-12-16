@@ -78,10 +78,8 @@ function buildData(payload: BuildingEditPayload) {
 }
 
 /**
- * Resultado das ações do editor do prédio, no mesmo formato de
- * `ApartmentActionResult`, com o id do prédio a mais no sucesso. A recusa volta
- * como `{ ok: false, error }`: em produção o Next esconde a mensagem de qualquer
- * erro lançado. Erro inesperado (banco, sessão) continua sendo lançado.
+ * Como `ApartmentActionResult` (a recusa volta como valor; erro inesperado
+ * continua sendo lançado), com o id do prédio a mais no sucesso.
  */
 export type BuildingActionResult = { ok: true; id: string } | { ok: false; error: string };
 
