@@ -6,7 +6,7 @@ const BLOB = "https://k3x9qz7w.public.blob.vercel-storage.com";
 const YOUTUBE = "https://youtu.be/dQw4w9WgXcQ";
 const t = (pt: string) => ({ pt, en: pt });
 
-/** Os lugares na ordem do caminho: a ordem em que o percurso os devolve não é combinada. */
+/** Os lugares na ordem do caminho, para comparar duas listas sem depender da ordem do percurso. */
 const porCaminho = (places: MediaPlace[]) =>
   [...places].sort((a, b) => (JSON.stringify([a.column, a.path]) < JSON.stringify([b.column, b.path]) ? -1 : 1));
 const mesmosLugares = (actual: MediaPlace[], expected: MediaPlace[]) =>
@@ -65,12 +65,24 @@ describe("Mídia gravada de um apartamento", () => {
           added: [{ id: "c9", title: t("Bicicletário"), steps: [], video: { src: YOUTUBE, label: t("▶ Vídeo") } }],
         },
         accordions: {
-          edited: { e1: { id: "e1", icon: "🔥", title: t("Fogão"), steps: [], media: `${BLOB}/fogao.jpg` } },
+          edited: {
+            e1: {
+              id: "e1",
+              icon: "🔥",
+              title: t("Fogão"),
+              steps: [],
+              media: `${BLOB}/fogao.jpg`,
+              diagram: { img: "/media/bocas.webp", alt: "", legend: [] },
+            },
+          },
           added: [
             { id: "e9", icon: "📺", title: t("TV"), steps: [], media: YOUTUBE, diagram: { img: "/media/tv.webp", alt: "", legend: [] } },
           ],
         },
-        slides: { added: [{ id: "s9", img: "/media/vista.webp", title: t("Vista"), text: t("") }] },
+        slides: {
+          edited: { s7: { id: "s7", img: "/media/quarto.webp", title: t("Quarto"), text: t("") } },
+          added: [{ id: "s9", img: "/media/vista.webp", title: t("Vista"), text: t("") }],
+        },
         amenities: { edited: { l7: { id: "l7", img: "/media/sauna.webp", title: t("Sauna"), text: t("") } } },
         tourism: { added: [{ id: "b9", img: "/media/torre.webp", title: "Torre de TV", text: t(""), meta: "" }] },
         dining: { edited: { d7: { id: "d7", img: "/media/elpaso.webp", title: "El Paso", text: t(""), meta: "" } } },
@@ -99,6 +111,8 @@ describe("Mídia gravada de um apartamento", () => {
       { ...noAjuste, path: ["patches", "accordions", "edited", "e1", "media"], placeKind: "equipment", itemId: "e1", value: `${BLOB}/fogao.jpg` },
       { ...noAjuste, path: ["patches", "accordions", "added", 0, "media"], placeKind: "equipment", itemId: "e9", value: YOUTUBE },
       { ...noAjuste, path: ["patches", "accordions", "added", 0, "diagram", "img"], placeKind: "photo", field: "Foto com itens numerados", itemId: "e9", value: "/media/tv.webp" },
+      { ...noAjuste, path: ["patches", "accordions", "edited", "e1", "diagram", "img"], placeKind: "photo", field: "Foto com itens numerados", itemId: "e1", value: "/media/bocas.webp" },
+      { ...noAjuste, path: ["patches", "slides", "edited", "s7", "img"], placeKind: "photo", field: "Destaques", itemId: "s7", value: "/media/quarto.webp" },
       { ...noAjuste, path: ["patches", "slides", "added", 0, "img"], placeKind: "photo", field: "Destaques", itemId: "s9", value: "/media/vista.webp" },
       { ...noAjuste, path: ["patches", "amenities", "edited", "l7", "img"], placeKind: "photo", field: "Lazer", itemId: "l7", value: "/media/sauna.webp" },
       { ...noAjuste, path: ["patches", "tourism", "added", 0, "img"], placeKind: "photo", field: "Brasília", itemId: "b9", value: "/media/torre.webp" },
@@ -219,7 +233,15 @@ describe("Mídia gravada de um prédio", () => {
       sub: t(""),
       video: `${BLOB}/tour-predio.mp4`,
       slides: [{ id: "s1", img: "/media/sala.webp", title: t("Sala"), text: t("") }],
-      accordions: [{ title: t("Ar-condicionado"), icon: "❄️", steps: [], media: YOUTUBE }],
+      accordions: [
+        {
+          title: t("Ar-condicionado"),
+          icon: "❄️",
+          steps: [],
+          media: YOUTUBE,
+          diagram: { img: "/media/controle.webp", alt: "", legend: [] },
+        },
+      ],
     },
     checkinTemplate: {
       sub: t(""),
@@ -256,6 +278,7 @@ describe("Mídia gravada de um prédio", () => {
       { table: "Building", column: "home", path: ["video"], placeKind: "tour", value: `${BLOB}/tour-predio.mp4` },
       { table: "Building", column: "home", path: ["slides", 0, "img"], placeKind: "photo", field: "Destaques", itemId: "s1", value: "/media/sala.webp" },
       { table: "Building", column: "home", path: ["accordions", 0, "media"], placeKind: "equipment", itemId: "t:ar-condicionado", value: YOUTUBE },
+      { table: "Building", column: "home", path: ["accordions", 0, "diagram", "img"], placeKind: "photo", field: "Foto com itens numerados", itemId: "t:ar-condicionado", value: "/media/controle.webp" },
       ...foraDeACasa,
     ]);
   });
