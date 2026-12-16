@@ -14,6 +14,10 @@ _Avoid_: hero, banner
 Todo vídeo que o guia mostra: um vídeo do YouTube, de qualquer canal, que o painel recebe como link, nunca como arquivo. Só três lugares têm Vídeo do guia (o Tour, o Equipamento e o Cartão de check-in); os outros lugares de mídia do guia são sempre foto.
 _Avoid_: vídeo enviado, arquivo de vídeo
 
+**Vídeo de arquivo**:
+Um valor de mídia que aponta para um arquivo de vídeo, guardado no armazenamento próprio ou no site, e não para o YouTube. É o que havia antes do Vídeo do guia, não um tipo dele: cada um que resta espera a troca por um link.
+_Avoid_: vídeo antigo, vídeo do Blob
+
 **Tour**:
 O Vídeo do guia que apresenta o apartamento, primeiro elemento de A Casa. É do apartamento ou, na falta dele, do prédio.
 _Avoid_: vídeo de apresentação, home video
