@@ -120,9 +120,11 @@ const LISTS: Record<keyof ItemPatches, List> = {
 const TOUR: Shape = { place: { placeKind: "tour" } };
 const HOME_LISTS = { slides: { list: LISTS.slides }, accordions: { list: LISTS.accordions } };
 const HOME: Shape = { fields: { video: TOUR, ...HOME_LISTS } };
-const AMENITIES: Shape = { fields: { items: { list: LISTS.amenities } } };
-const TOURISM: Shape = { fields: { items: { list: LISTS.tourism } } };
-const DINING: Shape = { fields: { items: { list: LISTS.dining } } };
+/** As seções que são um texto de apoio e uma lista `items`. */
+const itemsOf = (list: List): Shape => ({ fields: { items: { list } } });
+const AMENITIES = itemsOf(LISTS.amenities);
+const TOURISM = itemsOf(LISTS.tourism);
+const DINING = itemsOf(LISTS.dining);
 const CHECKIN: Shape = { fields: { cards: { list: LISTS.checkin } } };
 
 /** O conteúdo de um apartamento; `home` é A Casa, que só às vezes tem Tour (ver `homeHasTour`). */
@@ -132,12 +134,12 @@ const contentShape = (home: Shape): Shape => ({
     homeVideo: TOUR,
     checkin: CHECKIN,
     checkout: { fields: { steps: { list: LISTS.checkout } } },
-    rules: { fields: { items: { list: LISTS.rules } } },
+    rules: itemsOf(LISTS.rules),
     home,
     amenities: AMENITIES,
     tourism: TOURISM,
     dining: DINING,
-    services: { fields: { items: { list: LISTS.services } } },
+    services: itemsOf(LISTS.services),
     footer: photoItem("Foto de despedida"),
   },
 });
