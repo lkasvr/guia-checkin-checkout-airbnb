@@ -13,7 +13,8 @@ import {
 } from "@/data/servicos";
 import { useLang } from "@/lib/i18n";
 import { CARD, LangToggle, Reveal, Rich, SectionHead, Steps, useCopy } from "@/components/ui";
-import { GuideVideo, Media } from "@/components/media";
+import { GuideVideo, Media, YoutubePlayer } from "@/components/media";
+import { guideMedia } from "@/data/guideMedia";
 import { isVideoUrl } from "@/lib/miniatura";
 import { mapsEmbedUrl, mapsSearchUrl, normalizeMapsUrl, whatsappDigits } from "@/lib/maps";
 
@@ -616,10 +617,33 @@ function Zoomable({
   );
 }
 
-export function Home({ ap }: { ap: Apartment }) {
+/** O Tour com o título acima; se o vídeo saiu do ar, some com o título. */
+function Tour({ video }: { video: NonNullable<ReturnType<typeof guideMedia>["tour"]> }) {
   const { t } = useLang();
-  // Tour em vídeo: o do apartamento vale no lugar do do prédio. Sempre o 1º elemento da seção.
-  const tour = ap.homeVideo?.trim() || ap.home.video?.trim();
+  const [offAir, setOffAir] = useState(false);
+  if (offAir) return null;
+  const title = t({ pt: "Tour pelo apartamento", en: "Apartment tour", es: "Recorrido por el apartamento" });
+  return (
+    <Reveal>
+      <div className="mb-4">
+        <p className="mb-2.5 text-[13px] font-bold uppercase tracking-[0.14em] text-coffee">🎬 {title}</p>
+        {video.kind === "youtube" ? (
+          <YoutubePlayer video={video} title={title} onOffAir={() => setOffAir(true)} />
+        ) : (
+          <GuideVideo
+            src={video.src}
+            className="block max-h-[72svh] w-full rounded-[20px] border border-line bg-black"
+          />
+        )}
+      </div>
+    </Reveal>
+  );
+}
+
+export function Home({ ap }: { ap: Apartment }) {
+  const { t, lang } = useLang();
+  // Sempre o 1º elemento da seção.
+  const { tour } = guideMedia(ap, lang);
   const [slide, setSlide] = useState(0);
   const onSlidesScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const box = e.currentTarget;
@@ -635,19 +659,7 @@ export function Home({ ap }: { ap: Apartment }) {
         <p className="mb-[22px] mt-2.5 text-[16px] text-soft">{t(ap.home.sub)}</p>
       </Reveal>
 
-      {tour && (
-        <Reveal>
-          <div className="mb-4">
-            <p className="mb-2.5 text-[13px] font-bold uppercase tracking-[0.14em] text-coffee">
-              🎬 {t({ pt: "Tour pelo apartamento", en: "Apartment tour", es: "Recorrido por el apartamento" })}
-            </p>
-            <GuideVideo
-              src={tour}
-              className="block max-h-[72svh] w-full rounded-[20px] border border-line bg-black"
-            />
-          </div>
-        </Reveal>
-      )}
+      {tour && <Tour video={tour} />}
 
       {(ap.home.slides.length > 0 || !tour) && (
       <Reveal>
