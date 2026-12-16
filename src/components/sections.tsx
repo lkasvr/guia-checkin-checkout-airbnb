@@ -14,7 +14,7 @@ import {
 import { useLang } from "@/lib/i18n";
 import { CARD, LangToggle, Reveal, Rich, SectionHead, Steps, useCopy } from "@/components/ui";
 import { GuideVideo, Media, YoutubePlayer } from "@/components/media";
-import { guideMedia, type VideoFileShown, type YoutubeShown } from "@/data/guideMedia";
+import { guideMedia, type VideoShown } from "@/data/guideMedia";
 import { isVideoUrl } from "@/lib/miniatura";
 import { mapsEmbedUrl, mapsSearchUrl, normalizeMapsUrl, whatsappDigits } from "@/lib/maps";
 
@@ -618,7 +618,7 @@ function Zoomable({
 }
 
 /** O Tour com o título acima; se o vídeo saiu do ar, some com o título. */
-function Tour({ video }: { video: YoutubeShown | VideoFileShown }) {
+function Tour({ video }: { video: VideoShown }) {
   const { t } = useLang();
   const [offAir, setOffAir] = useState(false);
   if (offAir) return null;
