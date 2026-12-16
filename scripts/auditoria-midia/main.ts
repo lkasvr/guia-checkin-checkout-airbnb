@@ -8,9 +8,8 @@
  * Abre a própria conexão e nunca importa a do site (`src/lib/db.ts`): ela lê só a `DATABASE_URL` do
  * ambiente, e a URL de produção dada na linha de comando seria ignorada sem aviso.
  */
-import { existsSync, readFileSync } from "node:fs";
 import { PrismaNeon } from "@prisma/adapter-neon";
-import { parse as parseEnv } from "dotenv";
+import { config as loadEnv } from "dotenv";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { oembedUrl, type OembedResult } from "../../src/lib/youtube";
 import { audit, passed, videoIdsOf, type Records } from "./audit";
@@ -35,9 +34,10 @@ const ENV_FILES = [".env.development.local", ".env.local"];
  * desenvolvimento. Uma variável dada vazia é erro, e não "sem ela": quem a deu queria outro banco.
  */
 function databaseUrl(): URL {
-  const files = ENV_FILES.filter((file) => existsSync(file)).map((file) => parseEnv(readFileSync(file)));
-  const text =
-    process.env.DATABASE_URL_UNPOOLED ?? files.map((env) => env.DATABASE_URL_UNPOOLED).find(Boolean);
+  // Num objeto à parte: carregar no `process.env` misturaria os arquivos com a linha de comando.
+  const local: Record<string, string> = {};
+  loadEnv({ path: ENV_FILES, processEnv: local, quiet: true });
+  const text = process.env.DATABASE_URL_UNPOOLED ?? local.DATABASE_URL_UNPOOLED;
   if (text === undefined) exitWithError(`Falta a DATABASE_URL_UNPOOLED no .env.local da raiz do projeto.\n\n${USAGE}`);
   try {
     return new URL(text);
