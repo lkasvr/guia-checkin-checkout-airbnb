@@ -46,13 +46,13 @@ type Campo = {
 const CAMPOS: Campo[] = [
   {
     nome: "Tour do prédio",
-    lugar: "Vídeo de apresentação de A Casa",
+    lugar: "Tour de A Casa",
     salvar: (v, antes) => checkBuildingMedia(predio(v), antes && predio(antes.valor)),
     esperado: (v) => predio(v),
   },
   {
     nome: "Tour de A Casa do apartamento sem prédio",
-    lugar: "Vídeo de apresentação de A Casa",
+    lugar: "Tour de A Casa",
     salvar: (v, antes) =>
       checkApartmentMedia(apartamento(null, undefined, v), antes && apartamento(null, undefined, antes.valor)),
     esperado: (v) => apartamento(null, undefined, v),

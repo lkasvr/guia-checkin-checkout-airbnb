@@ -958,7 +958,7 @@ export function HomeEditor({
       {!lockShared && (
         <>
       <p className="mt-4 text-[13px] font-semibold text-soft">
-        Vídeo de apresentação (opcional)
+        Tour de A Casa (opcional)
       </p>
       <p className="mt-0.5 text-[12.5px] text-soft">
         Aparece sempre como a primeira coisa de A Casa, antes dos destaques — ideal pra um tour
@@ -966,7 +966,7 @@ export function HomeEditor({
       </p>
       <div className="mt-2">
         <YoutubeField
-          label="Vídeo de apresentação"
+          label="Tour de A Casa"
           value={value.video ?? ""}
           onChange={(video) => onChange({ ...value, video })}
         />

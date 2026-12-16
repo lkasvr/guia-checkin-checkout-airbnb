@@ -21,7 +21,7 @@ const VIDEO_FILE_REFUSED =
 
 /** O campo de Tour pelo nome que ele tem na tela do painel. */
 const tourName = ({ path }: MediaPlace) =>
-  path[0] === "homeVideo" ? "Vídeo deste apartamento" : "Vídeo de apresentação de A Casa";
+  path[0] === "homeVideo" ? "Vídeo deste apartamento" : "Tour de A Casa";
 
 type Path = readonly (string | number)[];
 
