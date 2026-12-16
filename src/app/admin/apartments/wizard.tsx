@@ -22,6 +22,7 @@ import {
 } from "@/app/admin/actions";
 import type { Apartment } from "@/data/types";
 import { emptyL } from "@/data/sectionContent";
+import { YoutubeField } from "@/app/admin/youtube-field";
 import {
   AmenityListEditor,
   CheckinCardsEditor,
@@ -728,8 +729,8 @@ export function ApartmentWizard({
           Não desliga o resto de A Casa que vem do prédio.
         </p>
         <div className="mt-2">
-          <MediaField
-            accepts="video"
+          <YoutubeField
+            label="Vídeo deste apartamento"
             value={form.homeVideo}
             onChange={(v) => set("homeVideo", v)}
           />
