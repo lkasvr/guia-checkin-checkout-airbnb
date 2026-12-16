@@ -18,7 +18,7 @@ import { mediaKind } from "@/lib/mediaKind";
  * puras: quem lê o banco é quem chama.
  */
 
-/** O campo de foto, com o nome que o glossário e o painel dão a ele. */
+/** O campo de foto, com o nome dele em português, para as mensagens e os relatórios. */
 export type PhotoField =
   | "Capa"
   | "Foto de despedida"
@@ -34,11 +34,12 @@ export type PhotoField =
 /**
  * O que um lugar de mídia é. `checkinVideoPoster` é a imagem de pré-visualização gravada ao lado do
  * Vídeo do cartão de check-in, que só o player de vídeo de arquivo usa. `otherText` é um vídeo
- * achado num texto que não é lugar de mídia: formato antigo, que o painel de hoje não grava mais.
+ * achado num texto que não é lugar de mídia: um campo de formato antigo, ou um link do YouTube posto
+ * num campo comum, como o site de um restaurante.
  */
 type PlaceType =
-  | { kind: "tour" | "checkinVideo" | "checkinVideoPoster" | "equipment" | "otherText" }
-  | { kind: "photo"; field: PhotoField };
+  | { placeKind: "tour" | "checkinVideo" | "checkinVideoPoster" | "equipment" | "otherText" }
+  | { placeKind: "photo"; field: PhotoField };
 
 export type MediaPlace = PlaceType & {
   table: "Apartment" | "Building";
@@ -79,7 +80,7 @@ type Shape = {
   byId?: Shape;
 };
 
-const photo = (field: PhotoField): Shape => ({ place: { kind: "photo", field } });
+const photo = (field: PhotoField): Shape => ({ place: { placeKind: "photo", field } });
 const photoItem = (field: PhotoField): Shape => ({ fields: { img: photo(field) } });
 
 /** Cada lista que aceita Ajuste, com ou sem mídia nos itens. */
@@ -90,7 +91,7 @@ const LISTS: Record<keyof ItemPatches, List> = {
     getId: accordionId,
     item: {
       fields: {
-        media: { place: { kind: "equipment" } },
+        media: { place: { placeKind: "equipment" } },
         diagram: photoItem("Foto com itens numerados"),
       },
     },
@@ -106,8 +107,8 @@ const LISTS: Record<keyof ItemPatches, List> = {
         banner: photo("Foto de banner"),
         video: {
           fields: {
-            src: { place: { kind: "checkinVideo" } },
-            poster: { place: { kind: "checkinVideoPoster" } },
+            src: { place: { placeKind: "checkinVideo" } },
+            poster: { place: { placeKind: "checkinVideoPoster" } },
           },
         },
       },
@@ -116,7 +117,7 @@ const LISTS: Record<keyof ItemPatches, List> = {
   checkout: { getId: stepId, item: {} },
 };
 
-const TOUR: Shape = { place: { kind: "tour" } };
+const TOUR: Shape = { place: { placeKind: "tour" } };
 const HOME_LISTS = { slides: { list: LISTS.slides }, accordions: { list: LISTS.accordions } };
 const HOME: Shape = { fields: { video: TOUR, ...HOME_LISTS } };
 const AMENITIES: Shape = { fields: { items: { list: LISTS.amenities } } };
@@ -187,7 +188,7 @@ function itemIds(items: unknown[], getId: List["getId"]): (string | undefined)[]
 function* walk(value: unknown, shape: Shape, path: MediaPlace["path"], itemId?: string): Generator<Found> {
   if (typeof value === "string") {
     const media = mediaKind(value);
-    const place = shape.place ?? (media === "photo" ? undefined : { kind: "otherText" as const });
+    const place = shape.place ?? (media === "photo" ? undefined : { placeKind: "otherText" as const });
     if (media && place) {
       yield { ...place, path, ...(itemId === undefined ? {} : { itemId }), value };
     }

@@ -80,29 +80,29 @@ describe("Mídia gravada de um apartamento", () => {
     const noConteudo = { table: "Apartment", column: "content" } as const;
     const noAjuste = { table: "Apartment", column: "overrides" } as const;
     mesmosLugares(apartmentMedia({ buildingId: "b1", content, overrides }), [
-      { ...noConteudo, path: ["hero", "img"], kind: "photo", field: "Capa", value: `${BLOB}/capa.jpg` },
-      { ...noConteudo, path: ["homeVideo"], kind: "tour", value: YOUTUBE },
-      { ...noConteudo, path: ["checkin", "cards", 1, "banner"], kind: "photo", field: "Foto de banner", itemId: "t:chegou-de-carro", value: "/media/predio.webp" },
-      { ...noConteudo, path: ["checkin", "cards", 1, "video", "src"], kind: "checkinVideo", itemId: "t:chegou-de-carro", value: "/media/como-estacionar.mp4" },
-      { ...noConteudo, path: ["checkin", "cards", 1, "video", "poster"], kind: "checkinVideoPoster", itemId: "t:chegou-de-carro", value: "/media/como-estacionar-poster.jpg" },
-      { ...noConteudo, path: ["home", "slides", 0, "img"], kind: "photo", field: "Destaques", itemId: "s1", value: "/media/sala.webp" },
-      { ...noConteudo, path: ["home", "accordions", 0, "media"], kind: "equipment", itemId: "a1", value: `${BLOB}/cafeteira%20%281%29.mp4` },
-      { ...noConteudo, path: ["home", "accordions", 0, "diagram", "img"], kind: "photo", field: "Foto com itens numerados", itemId: "a1", value: "/media/partes.webp" },
-      { ...noConteudo, path: ["amenities", "items", 0, "img"], kind: "photo", field: "Lazer", itemId: "l1", value: "/media/piscina.webp" },
-      { ...noConteudo, path: ["tourism", "items", 0, "img"], kind: "photo", field: "Brasília", itemId: "b1", value: "/media/catedral.webp" },
-      { ...noConteudo, path: ["dining", "items", 0, "img"], kind: "photo", field: "Onde Comer", itemId: "t:nazo-japones", value: "/media/nazo.webp" },
-      { ...noConteudo, path: ["footer", "img"], kind: "photo", field: "Foto de despedida", value: "/media/mesa.webp" },
-      { ...noAjuste, path: ["patches", "checkin", "edited", "t:chegou-de-carro", "banner"], kind: "photo", field: "Foto de banner", itemId: "t:chegou-de-carro", value: "/media/garagem.webp" },
-      { ...noAjuste, path: ["patches", "checkin", "edited", "t:chegou-de-carro", "video", "src"], kind: "checkinVideo", itemId: "t:chegou-de-carro", value: `${BLOB}/garagem.MOV` },
-      { ...noAjuste, path: ["patches", "checkin", "edited", "t:chegou-de-carro", "video", "poster"], kind: "checkinVideoPoster", itemId: "t:chegou-de-carro", value: "/media/garagem.jpg" },
-      { ...noAjuste, path: ["patches", "checkin", "added", 0, "video", "src"], kind: "checkinVideo", itemId: "c9", value: YOUTUBE },
-      { ...noAjuste, path: ["patches", "accordions", "edited", "e1", "media"], kind: "equipment", itemId: "e1", value: `${BLOB}/fogao.jpg` },
-      { ...noAjuste, path: ["patches", "accordions", "added", 0, "media"], kind: "equipment", itemId: "e9", value: YOUTUBE },
-      { ...noAjuste, path: ["patches", "accordions", "added", 0, "diagram", "img"], kind: "photo", field: "Foto com itens numerados", itemId: "e9", value: "/media/tv.webp" },
-      { ...noAjuste, path: ["patches", "slides", "added", 0, "img"], kind: "photo", field: "Destaques", itemId: "s9", value: "/media/vista.webp" },
-      { ...noAjuste, path: ["patches", "amenities", "edited", "l7", "img"], kind: "photo", field: "Lazer", itemId: "l7", value: "/media/sauna.webp" },
-      { ...noAjuste, path: ["patches", "tourism", "added", 0, "img"], kind: "photo", field: "Brasília", itemId: "b9", value: "/media/torre.webp" },
-      { ...noAjuste, path: ["patches", "dining", "edited", "d7", "img"], kind: "photo", field: "Onde Comer", itemId: "d7", value: "/media/elpaso.webp" },
+      { ...noConteudo, path: ["hero", "img"], placeKind: "photo", field: "Capa", value: `${BLOB}/capa.jpg` },
+      { ...noConteudo, path: ["homeVideo"], placeKind: "tour", value: YOUTUBE },
+      { ...noConteudo, path: ["checkin", "cards", 1, "banner"], placeKind: "photo", field: "Foto de banner", itemId: "t:chegou-de-carro", value: "/media/predio.webp" },
+      { ...noConteudo, path: ["checkin", "cards", 1, "video", "src"], placeKind: "checkinVideo", itemId: "t:chegou-de-carro", value: "/media/como-estacionar.mp4" },
+      { ...noConteudo, path: ["checkin", "cards", 1, "video", "poster"], placeKind: "checkinVideoPoster", itemId: "t:chegou-de-carro", value: "/media/como-estacionar-poster.jpg" },
+      { ...noConteudo, path: ["home", "slides", 0, "img"], placeKind: "photo", field: "Destaques", itemId: "s1", value: "/media/sala.webp" },
+      { ...noConteudo, path: ["home", "accordions", 0, "media"], placeKind: "equipment", itemId: "a1", value: `${BLOB}/cafeteira%20%281%29.mp4` },
+      { ...noConteudo, path: ["home", "accordions", 0, "diagram", "img"], placeKind: "photo", field: "Foto com itens numerados", itemId: "a1", value: "/media/partes.webp" },
+      { ...noConteudo, path: ["amenities", "items", 0, "img"], placeKind: "photo", field: "Lazer", itemId: "l1", value: "/media/piscina.webp" },
+      { ...noConteudo, path: ["tourism", "items", 0, "img"], placeKind: "photo", field: "Brasília", itemId: "b1", value: "/media/catedral.webp" },
+      { ...noConteudo, path: ["dining", "items", 0, "img"], placeKind: "photo", field: "Onde Comer", itemId: "t:nazo-japones", value: "/media/nazo.webp" },
+      { ...noConteudo, path: ["footer", "img"], placeKind: "photo", field: "Foto de despedida", value: "/media/mesa.webp" },
+      { ...noAjuste, path: ["patches", "checkin", "edited", "t:chegou-de-carro", "banner"], placeKind: "photo", field: "Foto de banner", itemId: "t:chegou-de-carro", value: "/media/garagem.webp" },
+      { ...noAjuste, path: ["patches", "checkin", "edited", "t:chegou-de-carro", "video", "src"], placeKind: "checkinVideo", itemId: "t:chegou-de-carro", value: `${BLOB}/garagem.MOV` },
+      { ...noAjuste, path: ["patches", "checkin", "edited", "t:chegou-de-carro", "video", "poster"], placeKind: "checkinVideoPoster", itemId: "t:chegou-de-carro", value: "/media/garagem.jpg" },
+      { ...noAjuste, path: ["patches", "checkin", "added", 0, "video", "src"], placeKind: "checkinVideo", itemId: "c9", value: YOUTUBE },
+      { ...noAjuste, path: ["patches", "accordions", "edited", "e1", "media"], placeKind: "equipment", itemId: "e1", value: `${BLOB}/fogao.jpg` },
+      { ...noAjuste, path: ["patches", "accordions", "added", 0, "media"], placeKind: "equipment", itemId: "e9", value: YOUTUBE },
+      { ...noAjuste, path: ["patches", "accordions", "added", 0, "diagram", "img"], placeKind: "photo", field: "Foto com itens numerados", itemId: "e9", value: "/media/tv.webp" },
+      { ...noAjuste, path: ["patches", "slides", "added", 0, "img"], placeKind: "photo", field: "Destaques", itemId: "s9", value: "/media/vista.webp" },
+      { ...noAjuste, path: ["patches", "amenities", "edited", "l7", "img"], placeKind: "photo", field: "Lazer", itemId: "l7", value: "/media/sauna.webp" },
+      { ...noAjuste, path: ["patches", "tourism", "added", 0, "img"], placeKind: "photo", field: "Brasília", itemId: "b9", value: "/media/torre.webp" },
+      { ...noAjuste, path: ["patches", "dining", "edited", "d7", "img"], placeKind: "photo", field: "Onde Comer", itemId: "d7", value: "/media/elpaso.webp" },
     ]);
   });
 });
@@ -110,13 +110,13 @@ describe("Mídia gravada de um apartamento", () => {
 describe("Tour de um apartamento", () => {
   const doPredioAntigo = `${BLOB}/tour-antigo.mp4`;
   const content = { homeVideo: YOUTUBE, home: { sub: t(""), video: doPredioAntigo, slides: [], accordions: [] } };
-  const proprio = { table: "Apartment", column: "content", path: ["homeVideo"], kind: "tour", value: YOUTUBE } as const;
+  const proprio = { table: "Apartment", column: "content", path: ["homeVideo"], placeKind: "tour", value: YOUTUBE } as const;
   const deACasa = { table: "Apartment", column: "content", path: ["home", "video"], value: doPredioAntigo } as const;
 
   it("sem prédio, o Tour próprio e o de A Casa entram os dois como Tour", () => {
     mesmosLugares(apartmentMedia({ buildingId: null, content, overrides: { home: true } }), [
       proprio,
-      { ...deACasa, kind: "tour" },
+      { ...deACasa, placeKind: "tour" },
     ]);
   });
 
@@ -124,7 +124,7 @@ describe("Tour de um apartamento", () => {
     for (const overrides of [{ patches: {} }, { home: true, patches: {} }]) {
       mesmosLugares(apartmentMedia({ buildingId: "b1", content, overrides }), [
         proprio,
-        { ...deACasa, kind: "otherText" },
+        { ...deACasa, placeKind: "otherText" },
       ]);
     }
   });
@@ -132,12 +132,12 @@ describe("Tour de um apartamento", () => {
   it("no Modo antigo, o vídeo de A Casa só é Tour se a seção inteira for do apartamento", () => {
     mesmosLugares(apartmentMedia({ buildingId: "b1", content, overrides: { home: true } }), [
       proprio,
-      { ...deACasa, kind: "tour" },
+      { ...deACasa, placeKind: "tour" },
     ]);
     for (const overrides of [null, {}, { home: false, rules: true }]) {
       mesmosLugares(apartmentMedia({ buildingId: "b1", content, overrides }), [
         proprio,
-        { ...deACasa, kind: "otherText" },
+        { ...deACasa, placeKind: "otherText" },
       ]);
     }
   });
@@ -145,10 +145,10 @@ describe("Tour de um apartamento", () => {
 
 describe("Garantia para formatos antigos", () => {
   const lugares = (content: unknown, overrides: unknown = null) =>
-    apartmentMedia({ buildingId: "b1", content, overrides }).map(({ column, path, kind, itemId, value }) => ({
+    apartmentMedia({ buildingId: "b1", content, overrides }).map(({ column, path, placeKind, itemId, value }) => ({
       column,
       path,
-      kind,
+      placeKind,
       itemId,
       value,
     }));
@@ -168,20 +168,20 @@ describe("Garantia para formatos antigos", () => {
       },
     };
     assert.deepEqual(lugares(content, overrides), [
-      { column: "content", path: ["videoTour"], kind: "otherText", itemId: undefined, value: `${BLOB}/antigo.webm` },
-      { column: "content", path: ["banners", 1, "midia", "arquivo"], kind: "otherText", itemId: undefined, value: "/media/como-estacionar.mp4" },
-      { column: "content", path: ["checkin", "cards", 0, "video"], kind: "otherText", itemId: "c1", value: `${BLOB}/portaria.mov` },
-      { column: "content", path: ["services", "items", 0, "site"], kind: "otherText", itemId: "t:upa-24h", value: YOUTUBE },
-      { column: "overrides", path: ["patches", "rules", "edited", "r1", "text", "pt"], kind: "otherText", itemId: "r1", value: YOUTUBE },
-      { column: "overrides", path: ["patches", "rules", "edited", "r1", "text", "en"], kind: "otherText", itemId: "r1", value: YOUTUBE },
-      { column: "overrides", path: ["patches", "checkout", "added", 0, "body", "pt"], kind: "otherText", itemId: "n:4", value: "/media/saida.mp4" },
-      { column: "overrides", path: ["patches", "checkout", "added", 0, "body", "en"], kind: "otherText", itemId: "n:4", value: "/media/saida.mp4" },
+      { column: "content", path: ["videoTour"], placeKind: "otherText", itemId: undefined, value: `${BLOB}/antigo.webm` },
+      { column: "content", path: ["banners", 1, "midia", "arquivo"], placeKind: "otherText", itemId: undefined, value: "/media/como-estacionar.mp4" },
+      { column: "content", path: ["checkin", "cards", 0, "video"], placeKind: "otherText", itemId: "c1", value: `${BLOB}/portaria.mov` },
+      { column: "content", path: ["services", "items", 0, "site"], placeKind: "otherText", itemId: "t:upa-24h", value: YOUTUBE },
+      { column: "overrides", path: ["patches", "rules", "edited", "r1", "text", "pt"], placeKind: "otherText", itemId: "r1", value: YOUTUBE },
+      { column: "overrides", path: ["patches", "rules", "edited", "r1", "text", "en"], placeKind: "otherText", itemId: "r1", value: YOUTUBE },
+      { column: "overrides", path: ["patches", "checkout", "added", 0, "body", "pt"], placeKind: "otherText", itemId: "n:4", value: "/media/saida.mp4" },
+      { column: "overrides", path: ["patches", "checkout", "added", 0, "body", "en"], placeKind: "otherText", itemId: "n:4", value: "/media/saida.mp4" },
     ]);
   });
 
   it("uma coluna que é só um texto entra com o caminho vazio", () => {
     assert.deepEqual(lugares(YOUTUBE), [
-      { column: "content", path: [], kind: "otherText", itemId: undefined, value: YOUTUBE },
+      { column: "content", path: [], placeKind: "otherText", itemId: undefined, value: YOUTUBE },
     ]);
   });
 
@@ -191,8 +191,8 @@ describe("Garantia para formatos antigos", () => {
     }
     const cards = [null, 7, { video: { src: "/media/a.mp4" } }, { title: null, video: { src: "/media/b.mp4" } }];
     assert.deepEqual(lugares({ checkin: { cards } }), [
-      { column: "content", path: ["checkin", "cards", 2, "video", "src"], kind: "checkinVideo", itemId: undefined, value: "/media/a.mp4" },
-      { column: "content", path: ["checkin", "cards", 3, "video", "src"], kind: "checkinVideo", itemId: undefined, value: "/media/b.mp4" },
+      { column: "content", path: ["checkin", "cards", 2, "video", "src"], placeKind: "checkinVideo", itemId: undefined, value: "/media/a.mp4" },
+      { column: "content", path: ["checkin", "cards", 3, "video", "src"], placeKind: "checkinVideo", itemId: undefined, value: "/media/b.mp4" },
     ]);
   });
 
@@ -240,22 +240,22 @@ describe("Mídia gravada de um prédio", () => {
     defaultFooterImg: `${BLOB}/despedida.mp4`,
   };
   const foraDeACasa: MediaPlace[] = [
-    { table: "Building", column: "checkinTemplate", path: ["cards", 0, "banner"], kind: "photo", field: "Foto de banner", itemId: "c1", value: "/media/predio.webp" },
-    { table: "Building", column: "checkinTemplate", path: ["cards", 0, "video", "src"], kind: "checkinVideo", itemId: "c1", value: "/media/como-estacionar.mp4" },
-    { table: "Building", column: "checkinTemplate", path: ["cards", 0, "video", "poster"], kind: "checkinVideoPoster", itemId: "c1", value: "/media/como-estacionar-poster.jpg" },
-    { table: "Building", column: "amenities", path: ["items", 0, "img"], kind: "photo", field: "Lazer", itemId: "l1", value: "/media/piscina.webp" },
-    { table: "Building", column: "tourism", path: ["items", 0, "img"], kind: "photo", field: "Brasília", itemId: "b1", value: "/media/catedral.webp" },
-    { table: "Building", column: "dining", path: ["items", 0, "img"], kind: "photo", field: "Onde Comer", itemId: "d1", value: "/media/nazo.webp" },
-    { table: "Building", column: "dining", path: ["items", 0, "site"], kind: "otherText", itemId: "d1", value: YOUTUBE },
-    { table: "Building", column: "defaultHeroImg", path: [], kind: "photo", field: "Capa padrão", value: `${BLOB}/capa.jpg` },
-    { table: "Building", column: "defaultFooterImg", path: [], kind: "photo", field: "Foto de despedida padrão", value: `${BLOB}/despedida.mp4` },
+    { table: "Building", column: "checkinTemplate", path: ["cards", 0, "banner"], placeKind: "photo", field: "Foto de banner", itemId: "c1", value: "/media/predio.webp" },
+    { table: "Building", column: "checkinTemplate", path: ["cards", 0, "video", "src"], placeKind: "checkinVideo", itemId: "c1", value: "/media/como-estacionar.mp4" },
+    { table: "Building", column: "checkinTemplate", path: ["cards", 0, "video", "poster"], placeKind: "checkinVideoPoster", itemId: "c1", value: "/media/como-estacionar-poster.jpg" },
+    { table: "Building", column: "amenities", path: ["items", 0, "img"], placeKind: "photo", field: "Lazer", itemId: "l1", value: "/media/piscina.webp" },
+    { table: "Building", column: "tourism", path: ["items", 0, "img"], placeKind: "photo", field: "Brasília", itemId: "b1", value: "/media/catedral.webp" },
+    { table: "Building", column: "dining", path: ["items", 0, "img"], placeKind: "photo", field: "Onde Comer", itemId: "d1", value: "/media/nazo.webp" },
+    { table: "Building", column: "dining", path: ["items", 0, "site"], placeKind: "otherText", itemId: "d1", value: YOUTUBE },
+    { table: "Building", column: "defaultHeroImg", path: [], placeKind: "photo", field: "Capa padrão", value: `${BLOB}/capa.jpg` },
+    { table: "Building", column: "defaultFooterImg", path: [], placeKind: "photo", field: "Foto de despedida padrão", value: `${BLOB}/despedida.mp4` },
   ];
 
   it("cobre as sete colunas", () => {
     mesmosLugares(buildingMedia(predio), [
-      { table: "Building", column: "home", path: ["video"], kind: "tour", value: `${BLOB}/tour-predio.mp4` },
-      { table: "Building", column: "home", path: ["slides", 0, "img"], kind: "photo", field: "Destaques", itemId: "s1", value: "/media/sala.webp" },
-      { table: "Building", column: "home", path: ["accordions", 0, "media"], kind: "equipment", itemId: "t:ar-condicionado", value: YOUTUBE },
+      { table: "Building", column: "home", path: ["video"], placeKind: "tour", value: `${BLOB}/tour-predio.mp4` },
+      { table: "Building", column: "home", path: ["slides", 0, "img"], placeKind: "photo", field: "Destaques", itemId: "s1", value: "/media/sala.webp" },
+      { table: "Building", column: "home", path: ["accordions", 0, "media"], placeKind: "equipment", itemId: "t:ar-condicionado", value: YOUTUBE },
       ...foraDeACasa,
     ]);
   });

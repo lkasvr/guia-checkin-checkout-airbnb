@@ -68,7 +68,7 @@ export function readYoutubeLink(text: string): YoutubeLink {
  * Endereço da consulta ao oEmbed, o serviço público do YouTube que devolve as medidas de um vídeo
  * ou um código de erro. A pergunta vai sempre na forma `/shorts/`, a única em que a resposta diz se
  * o vídeo é Short: com `/watch` ou `youtu.be`, ela vem 200×113 até para Short. Este módulo só monta
- * o endereço; quem consulta é o painel e os scripts.
+ * o endereço: a consulta é de quem chama.
  */
 export function oembedUrl(id: string): string {
   return `https://www.youtube.com/oembed?url=${encodeURIComponent(shortUrl(id))}&format=json`;
