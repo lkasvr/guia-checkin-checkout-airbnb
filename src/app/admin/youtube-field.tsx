@@ -63,9 +63,9 @@ export function YoutubeField({
     latest.current.onChange(verdict.url);
   }
 
-  /** Confere o texto digitado que ainda não foi conferido. */
-  function checkTyped() {
-    if (entry.text !== undefined && !entry.checking && !entry.error) check(entry.text);
+  /** Confere o texto do campo que ainda não virou o valor do formulário. */
+  function checkText() {
+    if (entry.text !== undefined && !entry.checking) check(entry.text);
   }
 
   const kind = mediaKind(value);
@@ -92,17 +92,20 @@ export function YoutubeField({
           value={entry.text ?? (kind === "videoFile" ? "" : value)}
           placeholder="https://youtu.be/…"
           onChange={(e) => {
-            const text = e.target.value;
-            if ((e.nativeEvent as InputEvent).inputType === "insertFromPaste") {
-              check(text);
-            } else {
-              lastCheck.current++;
-              setEntry({ value, text });
-            }
+            lastCheck.current++;
+            setEntry({ value, text: e.target.value });
           }}
-          onBlur={checkTyped}
+          // Colar troca o texto inteiro e sempre confere, até o mesmo link que acabou de ser recusado:
+          // é o que a recusa do vídeo privado manda fazer, e o `onChange` não vê um texto igual.
+          onPaste={(e) => {
+            e.preventDefault();
+            check(e.clipboardData.getData("text"));
+          }}
+          onBlur={() => {
+            if (!entry.error) checkText();
+          }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") checkTyped();
+            if (e.key === "Enter") checkText();
           }}
         />
         <p className="mt-1 text-[12px] text-soft">
