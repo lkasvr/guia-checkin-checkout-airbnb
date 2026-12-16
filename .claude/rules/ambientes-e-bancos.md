@@ -7,6 +7,7 @@ paths:
   - vercel.json
   - .env*
   - scripts/backfill-miniaturas/**
+  - scripts/auditoria-midia/**
 ---
 
 # Ambientes e bancos
@@ -49,7 +50,8 @@ tanto para o app quanto para `migrate`/`seed`; não coloque banco só num dos do
 
 **Só existem 15 chaves de banco porque a integração Neon as cria. O código lê
 apenas `DATABASE_URL` (runtime, pooled, `src/lib/db.ts`) e `DATABASE_URL_UNPOOLED`
-(CLI do Prisma, direta, `prisma.config.ts`).** As `PG*`/`POSTGRES_*` são
+(direta: CLI do Prisma, em `prisma.config.ts`, e auditoria da mídia, em
+`scripts/auditoria-midia/main.ts`).** As `PG*`/`POSTGRES_*` são
 conveniência; se mudar uma URL, mude todas, senão sobra uma armadilha silenciosa.
 
 ## Rodar local
@@ -86,6 +88,27 @@ npx -y neonctl@3.6.0 connection-string main --project-id green-pond-72694052
 
 Para `psql`, prefira a URL **direta** (sem `-pooler`) — o pooler recusa alguns
 comandos de DDL e sessão.
+
+## Auditoria da mídia gravada
+
+`npm run auditoria:midia` (`scripts/auditoria-midia/`) lista os vídeos de arquivo
+(`.mp4`, `.webm`, `.mov`) que ainda estão no banco e os links do YouTube com
+problema: privado, apagado, sem permissão de incorporação ou com a orientação
+diferente da guardada. **Só lê**: não grava no banco e não toca no Blob. Sai com
+código 0 quando a auditoria passa, e 1 quando não passa.
+
+O padrão é o banco de desenvolvimento, pela `DATABASE_URL_UNPOOLED` do arquivo de
+ambiente local. Produção se escolhe com a URL sem pooler explícita na linha do
+comando, e quem roda em produção é uma pessoa, não um agente:
+
+```bash
+npm run auditoria:midia                                   # devdb
+DATABASE_URL_UNPOOLED='...neondb...' npm run auditoria:midia   # produção
+```
+
+A primeira linha que o script imprime é o banco e o endpoint: confira antes de ler
+o resto. A saída não traz a URL nem a senha, e o endpoint sai abreviado
+(`ep-empty-pine-…`), porque ela é colada em issue e o repositório é público.
 
 ## Regras duras
 
