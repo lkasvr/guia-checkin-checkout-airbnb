@@ -11,7 +11,8 @@
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { config as loadEnv } from "dotenv";
 import { PrismaClient } from "../../src/generated/prisma/client";
-import { oembedUrl, type OembedResult } from "../../src/lib/youtube";
+import { consultOembed } from "../../src/lib/oembed";
+import type { OembedResult } from "../../src/lib/youtube";
 import { audit, passed, videoIdsOf, type Records } from "./audit";
 import { formatReport } from "./report";
 
@@ -85,17 +86,6 @@ async function readRecords(url: URL): Promise<Records> {
 
 const OEMBED_TIMEOUT_MS = 10_000;
 
-async function consultOembed(id: string): Promise<OembedResult> {
-  try {
-    const response = await fetch(oembedUrl(id), { signal: AbortSignal.timeout(OEMBED_TIMEOUT_MS) });
-    if (!response.ok) return { status: response.status };
-    const { width, height } = (await response.json()) as { width?: number; height?: number };
-    return { status: response.status, width, height };
-  } catch {
-    return "network-failure";
-  }
-}
-
 async function main() {
   // Um argumento não é repetido na mensagem: pode ser a URL, posta no lugar errado.
   if (process.argv.length > 2) exitWithError(`O script não recebe argumentos.\n\n${USAGE}`);
@@ -108,7 +98,7 @@ async function main() {
   const ids = videoIdsOf(records);
   console.log(`Vídeos do YouTube a consultar: ${ids.length}.`);
   const responses = new Map<string, OembedResult>();
-  for (const id of ids) responses.set(id, await consultOembed(id));
+  for (const id of ids) responses.set(id, await consultOembed(id, OEMBED_TIMEOUT_MS));
 
   const result = audit(records, responses);
   console.log(`\n${formatReport(result)}`);

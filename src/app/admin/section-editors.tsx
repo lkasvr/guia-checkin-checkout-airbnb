@@ -6,6 +6,7 @@ import { uploadMedia } from "@/lib/upload";
 import { MEDIA_ACCEPT, type MediaAccept } from "@/lib/mediaAccept";
 import { isVideoUrl } from "@/lib/miniatura";
 import type { ReusableVideo } from "@/app/admin/actions";
+import { YoutubeField } from "@/app/admin/youtube-field";
 import { equipmentKey, type EquipmentModel } from "@/data/equipmentLibrary";
 import { legacyId, newId } from "@/data/itemMerge";
 import { SERVICE_CATEGORIES } from "@/data/servicos";
@@ -102,7 +103,7 @@ export function MediaField({
   value: string;
   onChange: (url: string) => void;
   /**
-   * O que o campo aceita: "video" (ex.: Tour de A Casa) não oferece foto, "image" (ex.: a Capa,
+   * O que o campo aceita: "video" (o Vídeo do cartão de check-in) não oferece foto, "image" (ex.: a Capa,
    * que nunca é vídeo) não oferece vídeo. Sem ele, aceita os dois.
    */
   accepts?: MediaAccept;
@@ -957,15 +958,15 @@ export function HomeEditor({
       {!lockShared && (
         <>
       <p className="mt-4 text-[13px] font-semibold text-soft">
-        Vídeo de apresentação (opcional)
+        Tour de A Casa (opcional)
       </p>
       <p className="mt-0.5 text-[12.5px] text-soft">
         Aparece sempre como a primeira coisa de A Casa, antes dos destaques — ideal pra um tour
         mostrando o apartamento inteiro.
       </p>
       <div className="mt-2">
-        <MediaField
-          accepts="video"
+        <YoutubeField
+          label="Tour de A Casa"
           value={value.video ?? ""}
           onChange={(video) => onChange({ ...value, video })}
         />

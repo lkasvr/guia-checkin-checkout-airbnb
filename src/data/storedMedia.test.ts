@@ -91,7 +91,7 @@ describe("Mídia gravada de um apartamento", () => {
 
     const noConteudo = { table: "Apartment", column: "content" } as const;
     const noAjuste = { table: "Apartment", column: "overrides" } as const;
-    mesmosLugares(apartmentMedia({ buildingId: "b1", content, overrides }), [
+    mesmosLugares(apartmentMedia({ content, overrides }, true), [
       { ...noConteudo, path: ["hero", "img"], placeKind: "photo", field: "Capa", value: `${BLOB}/capa.jpg` },
       { ...noConteudo, path: ["homeVideo"], placeKind: "tour", value: YOUTUBE },
       { ...noConteudo, path: ["checkin", "cards", 1, "banner"], placeKind: "photo", field: "Foto de banner", itemId: "t:chegou-de-carro", value: "/media/predio.webp" },
@@ -128,7 +128,7 @@ describe("Tour de um apartamento", () => {
   const deACasa = { table: "Apartment", column: "content", path: ["home", "video"], value: doPredioAntigo } as const;
 
   it("sem prédio, o Tour próprio e o de A Casa entram os dois como Tour", () => {
-    mesmosLugares(apartmentMedia({ buildingId: null, content, overrides: { home: true } }), [
+    mesmosLugares(apartmentMedia({ content, overrides: { home: true } }, false), [
       proprio,
       { ...deACasa, placeKind: "tour" },
     ]);
@@ -136,7 +136,7 @@ describe("Tour de um apartamento", () => {
 
   it("com prédio e Ajustes, o Tour próprio é Tour e o campo antigo de A Casa é outro texto", () => {
     for (const overrides of [{ patches: {} }, { home: true, patches: {} }]) {
-      mesmosLugares(apartmentMedia({ buildingId: "b1", content, overrides }), [
+      mesmosLugares(apartmentMedia({ content, overrides }, true), [
         proprio,
         { ...deACasa, placeKind: "otherText" },
       ]);
@@ -144,12 +144,12 @@ describe("Tour de um apartamento", () => {
   });
 
   it("no Modo antigo, o vídeo de A Casa só é Tour se a seção inteira for do apartamento", () => {
-    mesmosLugares(apartmentMedia({ buildingId: "b1", content, overrides: { home: true } }), [
+    mesmosLugares(apartmentMedia({ content, overrides: { home: true } }, true), [
       proprio,
       { ...deACasa, placeKind: "tour" },
     ]);
     for (const overrides of [null, {}, { home: false, rules: true }]) {
-      mesmosLugares(apartmentMedia({ buildingId: "b1", content, overrides }), [
+      mesmosLugares(apartmentMedia({ content, overrides }, true), [
         proprio,
         { ...deACasa, placeKind: "otherText" },
       ]);
@@ -159,7 +159,7 @@ describe("Tour de um apartamento", () => {
 
 describe("Garantia para formatos antigos", () => {
   const lugares = (content: unknown, overrides: unknown = null) =>
-    apartmentMedia({ buildingId: "b1", content, overrides }).map(({ column, path, placeKind, itemId, value }) => ({
+    apartmentMedia({ content, overrides }, true).map(({ column, path, placeKind, itemId, value }) => ({
       column,
       path,
       placeKind,

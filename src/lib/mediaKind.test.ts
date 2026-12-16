@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mediaKind } from "@/lib/mediaKind";
+import { mediaKind, readMedia } from "@/lib/mediaKind";
 
 const BLOB = "https://k3x9qz7w.public.blob.vercel-storage.com";
 
@@ -30,5 +30,14 @@ describe("Classificação de um valor de mídia", () => {
 
   it("vazio, nulo e ausente não são mídia", () => {
     for (const value of ["", "  ", null, undefined]) assert.equal(mediaKind(value), undefined);
+  });
+
+  it("a leitura traz o link canônico do vídeo, ou por que a foto não é um link de vídeo", () => {
+    assert.deepEqual(readMedia(" youtube.com/watch?v=dQw4w9WgXcQ "), {
+      kind: "youtube",
+      link: { ok: true, id: "dQw4w9WgXcQ", url: "https://youtu.be/dQw4w9WgXcQ" },
+    });
+    const photo = readMedia("texto solto");
+    assert.ok(photo?.kind === "photo" && photo.notVideo.startsWith("Esse link não é de um vídeo do YouTube."));
   });
 });

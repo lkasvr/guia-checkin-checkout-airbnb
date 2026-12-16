@@ -22,6 +22,7 @@ import {
 } from "@/app/admin/actions";
 import type { Apartment } from "@/data/types";
 import { emptyL } from "@/data/sectionContent";
+import { useLinkLock, YoutubeField } from "@/app/admin/youtube-field";
 import {
   AmenityListEditor,
   CheckinCardsEditor,
@@ -233,6 +234,7 @@ export function ApartmentWizard({
   const [slugTouched, setSlugTouched] = useState(mode === "edit");
   const [intercomTouched, setIntercomTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const linkLock = useLinkLock();
   const [pending, startTransition] = useTransition();
   const equipmentLibrary = useEquipmentLibrary();
   const sectionLibrary = useSectionLibrary();
@@ -728,8 +730,8 @@ export function ApartmentWizard({
           Não desliga o resto de A Casa que vem do prédio.
         </p>
         <div className="mt-2">
-          <MediaField
-            accepts="video"
+          <YoutubeField
+            label="Vídeo deste apartamento"
             value={form.homeVideo}
             onChange={(v) => set("homeVideo", v)}
           />
@@ -916,10 +918,10 @@ export function ApartmentWizard({
 
       <button
         onClick={() => setStep(2)}
-        disabled={!form.building || !form.unit || !form.slug}
+        disabled={!form.building || !form.unit || !form.slug || !!linkLock}
         className="mt-7 w-full rounded-full bg-ink px-6 py-3 text-[15px] font-bold text-bg disabled:opacity-50"
       >
-        Ver prévia →
+        {linkLock ?? "Ver prévia →"}
       </button>
     </div>
   );

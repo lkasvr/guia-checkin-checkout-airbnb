@@ -99,7 +99,7 @@ export type HomeValue = {
   sub: LInput;
   slides: SlideInput[];
   accordions: AccordionInput[];
-  /** Tour em vídeo (URL do arquivo enviado) — vem antes dos destaques em A Casa. */
+  /** Tour (link do YouTube) — vem antes dos destaques em A Casa. */
   video?: string;
 };
 export type CheckinValue = { sub: LInput; cards: CheckinCardInput[] };

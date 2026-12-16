@@ -74,7 +74,7 @@ const REGRAS_PADRAO = [
 
 /**
  * O guia que o servidor grava e o guia público mostra para um apartamento
- * cadastrado num prédio que ainda não existia: `resolveBuilding` cria o prédio
+ * cadastrado num prédio que ainda não existia: `ensureBuilding` cria o prédio
  * com o modelo de prédio novo, `createApartmentDetailed` grava o que
  * `buildApartmentRecord` devolve, e o guia público o monta por
  * `guideContentFromStored`.

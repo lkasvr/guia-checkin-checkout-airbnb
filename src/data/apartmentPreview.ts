@@ -40,7 +40,7 @@ export type OverridableSection =
  *
  * - nome de um prédio cadastrado: esse prédio;
  * - nome preenchido sem prédio cadastrado: o modelo de prédio novo, o mesmo
- *   com que `resolveBuilding` cria o prédio ao gravar;
+ *   com que `ensureBuilding` cria o prédio ao gravar;
  * - nome vazio: sem prédio.
  *
  * Os editores abertos por "Personalizar para este apartamento" usam o mesmo
