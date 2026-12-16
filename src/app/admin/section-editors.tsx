@@ -9,6 +9,7 @@ import type { ReusableVideo } from "@/app/admin/actions";
 import { YoutubeField } from "@/app/admin/youtube-field";
 import { equipmentKey, type EquipmentModel } from "@/data/equipmentLibrary";
 import { legacyId, newId } from "@/data/itemMerge";
+import { pickEquipment, setCardVideo, setEquipmentMedia } from "@/data/mainMedia";
 import { SERVICE_CATEGORIES } from "@/data/servicos";
 import {
   amenityKey,
@@ -31,7 +32,6 @@ import {
   emptyService,
   emptySlide,
   emptyStep,
-  accordionFromContent,
   type AlertInput,
   type AmenitiesValue,
   type CheckinCardInput,
@@ -1062,7 +1062,7 @@ export function HomeEditor({
                 onChange({
                   ...value,
                   accordions: value.accordions.map((x, j) =>
-                    j === i ? accordionFromContent(m.accordion, x.id) : x,
+                    j === i ? pickEquipment(x, m.accordion) : x,
                   ),
                 })
               }
@@ -1078,7 +1078,7 @@ export function HomeEditor({
                 <MediaField
                   value={a.media ?? ""}
                   onChange={(media) =>
-                    onChange({ ...value, accordions: updateAt(value.accordions, i, { media }) })
+                    onChange({ ...value, accordions: updateAt(value.accordions, i, setEquipmentMedia(a, media)) })
                   }
                 />
                 {a.media && (
@@ -1086,7 +1086,7 @@ export function HomeEditor({
                     type="button"
                     className={`${removeCls} mt-1.5`}
                     onClick={() =>
-                      onChange({ ...value, accordions: updateAt(value.accordions, i, { media: "" }) })
+                      onChange({ ...value, accordions: updateAt(value.accordions, i, setEquipmentMedia(a, "")) })
                     }
                   >
                     Remover foto/vídeo
@@ -1339,11 +1339,20 @@ function CheckinCardEditor({
             accepts="video"
             value={card.video?.src ?? ""}
             onChange={(src) =>
-              onChange({ ...card, video: src ? { src, label: card.video?.label ?? emptyL() } : undefined })
+              onChange(setCardVideo(card, src ? { src, label: card.video?.label ?? emptyL() } : undefined))
             }
             reuseOptions={reuseOptions}
-            onReuse={(v) => onChange({ ...card, video: { src: v.src, label: fromL(v.buttonLabel) } })}
+            onReuse={(v) => onChange(setCardVideo(card, { src: v.src, label: fromL(v.buttonLabel) }))}
           />
+          {card.video?.src && (
+            <button
+              type="button"
+              className={`${removeCls} mt-1.5`}
+              onClick={() => onChange(setCardVideo(card, undefined))}
+            >
+              Remover vídeo
+            </button>
+          )}
         </div>
         {card.video?.src && !isVideoUrl(card.video.src) && (
           <div className="mt-2 rounded-xl border border-dashed border-line p-3 text-[13px] text-soft">
@@ -1351,7 +1360,7 @@ function CheckinCardEditor({
             <button
               type="button"
               className="font-semibold text-terra underline underline-offset-2"
-              onClick={() => onChange({ ...card, banner: card.banner || card.video!.src, video: undefined })}
+              onClick={() => onChange({ ...setCardVideo(card, undefined), banner: card.banner || card.video!.src })}
             >
               Usar como foto de banner
             </button>
@@ -1363,7 +1372,7 @@ function CheckinCardEditor({
             label="Legenda do botão de vídeo"
             value={card.video.label}
             placeholder="ex.: ▶ Tutorial em vídeo · como chegar e estacionar"
-            onChange={(label) => onChange({ ...card, video: { ...card.video!, label } })}
+            onChange={(label) => onChange(setCardVideo(card, { ...card.video!, label }))}
           />
         )}
       </div>

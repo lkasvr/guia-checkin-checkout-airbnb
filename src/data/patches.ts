@@ -37,6 +37,15 @@ import {
   uniqueIds,
 } from "@/data/itemMerge";
 import {
+  CARD_VIDEO,
+  diffItemsWithMedia,
+  editedFromCopy,
+  EQUIPMENT_MEDIA,
+  resolveMainMedia,
+  withMediaStates,
+  type MainMedia,
+} from "@/data/mainMedia";
+import {
   accordionToContent,
   amenityToContent,
   cardToContent,
@@ -79,6 +88,14 @@ export type PatchSource = {
 /* Guia: modelo + ajustes                                              */
 /* ------------------------------------------------------------------ */
 
+/** Os Equipamentos do prédio com os ajustes, cada um com a mídia que o hóspede vê. */
+const mergeEquipment = (model: Accordion[], patch: ItemPatches["accordions"]): Accordion[] =>
+  mergeItems(model, resolveMainMedia(model, patch, accordionId, EQUIPMENT_MEDIA), accordionId);
+
+/** Os cartões de check-in do prédio, já preenchidos, com os ajustes, cada um com o vídeo que o hóspede vê. */
+const mergeCards = (model: CheckinCard[], patch: ItemPatches["checkin"]): CheckinCard[] =>
+  mergeItems(model, resolveMainMedia(model, patch, cardId, CARD_VIDEO), cardId);
+
 /**
  * Seções do guia de um apartamento ligado a um prédio: a lista do modelo (ao
  * vivo) com os ajustes deste apartamento por cima. Regras somam as próprias do
@@ -101,7 +118,7 @@ export function overlayWithPatches(
     home: {
       ...building.home,
       slides: mergeItems(building.home.slides, patches.slides, slideId),
-      accordions: mergeItems(building.home.accordions, patches.accordions, accordionId),
+      accordions: mergeEquipment(building.home.accordions, patches.accordions),
     },
     amenities: {
       sub: building.amenities.sub,
@@ -121,7 +138,7 @@ export function overlayWithPatches(
     },
     checkin: {
       sub: ci.sub,
-      cards: mergeItems(ci.cards, patches.checkin, cardId),
+      cards: mergeCards(ci.cards, patches.checkin),
       ...(content.checkin.doorCode ? { doorCode: content.checkin.doorCode } : {}),
     },
     checkout: { sub: co.sub, steps: mergeItems(co.steps, patches.checkout, stepId) },
@@ -142,16 +159,27 @@ export function editorValues(
   const p = patches ?? {};
   const ci = filledCheckin(building, vars, doorCode);
   const co = filledCheckout(building, vars);
+  const home = homeFromContent({
+    ...building.home,
+    slides: mergeItems(building.home.slides, p.slides, slideId),
+    accordions: mergeEquipment(building.home.accordions, p.accordions),
+  });
+  const checkin = checkinFromContent({ sub: ci.sub, cards: mergeCards(ci.cards, p.checkin) });
   return {
     rules: rulesFromContent({
       sub: building.rules.sub,
       items: mergeItems(building.rules.items, p.rules, ruleId),
     }),
-    home: homeFromContent({
-      ...building.home,
-      slides: mergeItems(building.home.slides, p.slides, slideId),
-      accordions: mergeItems(building.home.accordions, p.accordions, accordionId),
-    }),
+    home: {
+      ...home,
+      accordions: withMediaStates(
+        home.accordions,
+        building.home.accordions,
+        p.accordions,
+        accordionId,
+        EQUIPMENT_MEDIA,
+      ),
+    },
     amenities: amenitiesFromContent({
       sub: building.amenities.sub,
       items: mergeItems(building.amenities.items, p.amenities, amenityId),
@@ -168,10 +196,10 @@ export function editorValues(
       sub: building.services.sub,
       items: mergeItems(building.services.items, p.services, placeId),
     }),
-    checkin: checkinFromContent({
-      sub: ci.sub,
-      cards: mergeItems(ci.cards, p.checkin, cardId),
-    }),
+    checkin: {
+      ...checkin,
+      cards: withMediaStates(checkin.cards, ci.cards, p.checkin, cardId, CARD_VIDEO),
+    },
     checkout: checkoutFromContent({
       sub: co.sub,
       steps: mergeItems(co.steps, p.checkout, stepId),
@@ -207,11 +235,12 @@ export function buildItemPatches(
     const m = homeFromContent(building.home);
     const prev = src.previousPatches;
     patches.slides = diffItems(m.slides, src.overrideHome.slides, slideToContent, prev?.slides);
-    patches.accordions = diffItems(
+    patches.accordions = diffItemsWithMedia(
       m.accordions,
       src.overrideHome.accordions,
       accordionToContent,
       prev?.accordions,
+      EQUIPMENT_MEDIA,
     );
   }
   if (o.amenities && src.overrideAmenities) {
@@ -247,11 +276,12 @@ export function buildItemPatches(
     );
   }
   if (src.checkinOverride) {
-    patches.checkin = diffItems(
+    patches.checkin = diffItemsWithMedia(
       checkinFromContent(filledCheckin(building, vars, src.doorCodeSetting)).cards,
       src.checkinOverride.cards,
       cardToContent,
       src.previousPatches?.checkin,
+      CARD_VIDEO,
     );
   }
   if (src.checkoutOverride) {
@@ -279,14 +309,18 @@ export function buildItemPatches(
  * check-in/check-out não dá pra saber (o modelo pode ter ganhado o item depois),
  * então o item continua aparecendo.
  *
+ * `main`: a mídia principal da lista, quando ela tem uma, é comparada à parte do
+ * resto do item (ver `editedFromCopy`).
+ *
  * Guarda também a ordem em que o apartamento mostrava os itens, quando ela
  * difere da natural (modelo primeiro, depois os próprios).
  */
-function matchPatch<T extends { id?: string }>(
+function matchPatch<T extends { id?: string }, V = never>(
   model: T[],
   own: T[],
   getId: (item: T) => string,
   markRemoved = false,
+  main?: MainMedia<V>,
 ): { edited?: Record<string, T>; removed?: string[]; unmatched: T[]; ownFinal: T[] } {
   const modelIds = uniqueIds(model, getId);
   const byId = new Map(model.map((m, i) => [modelIds[i], m]));
@@ -300,10 +334,11 @@ function matchPatch<T extends { id?: string }>(
     const m = byId.get(id);
     if (m && !seen.has(id)) {
       seen.add(id);
-      if (sameContent(m, item)) {
+      const own = main ? editedFromCopy(m, item, main) : sameContent(m, item) ? undefined : item;
+      if (!own) {
         ownFinal.push(m);
       } else {
-        const e = { ...item, id };
+        const e = { ...own, id };
         edited[id] = e;
         ownFinal.push(e);
       }
@@ -374,7 +409,7 @@ export function legacyToPatches(
     );
     patches.accordions = toPatch(
       building.home.accordions,
-      matchPatch<Accordion>(building.home.accordions, content.home.accordions, accordionId, true),
+      matchPatch<Accordion>(building.home.accordions, content.home.accordions, accordionId, true, EQUIPMENT_MEDIA),
       accordionId,
       true,
     );
@@ -405,7 +440,7 @@ export function legacyToPatches(
   const ciModel = legacyCheckinCopy(building, vars).cards;
   patches.checkin = toPatch(
     ciModel,
-    matchPatch<CheckinCard>(ciModel, content.checkin.cards, cardId),
+    matchPatch<CheckinCard>(ciModel, content.checkin.cards, cardId, false, CARD_VIDEO),
     cardId,
     true,
   );

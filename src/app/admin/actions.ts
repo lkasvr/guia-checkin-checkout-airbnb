@@ -506,18 +506,19 @@ export async function resetHostPassword(
 export async function listEquipmentLibrary(): Promise<EquipmentModel[]> {
   await requireAdmin();
   const [buildings, apartments] = await Promise.all([
-    prisma.building.findMany({ select: { name: true, updatedAt: true, home: true } }),
+    prisma.building.findMany({ select: { id: true, name: true, updatedAt: true, home: true } }),
     prisma.apartment.findMany({
-      select: { label: true, updatedAt: true, content: true, overrides: true },
+      select: { label: true, updatedAt: true, content: true, overrides: true, buildingId: true },
     }),
   ]);
+  const homes = new Map(buildings.map((b) => [b.id, b.home]));
   return collectEquipment([
     ...buildings.map((b) => ({
       label: b.name,
       updatedAt: b.updatedAt,
       accordions: (b.home as unknown as Apartment["home"] | null)?.accordions ?? [],
     })),
-    ...apartments.map(apartmentSource),
+    ...apartments.map((apt) => apartmentSource(apt, apt.buildingId ? homes.get(apt.buildingId) : undefined)),
   ]);
 }
 

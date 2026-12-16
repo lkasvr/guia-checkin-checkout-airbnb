@@ -1,5 +1,6 @@
 import type { Accordion, Apartment, ItemPatches } from "@/data/types";
-import { legacyId } from "@/data/itemMerge";
+import { accordionId, legacyId } from "@/data/itemMerge";
+import { EQUIPMENT_MEDIA, resolveMainMedia } from "@/data/mainMedia";
 
 /**
  * Biblioteca de equipamentos: o que já foi escrito em qualquer prédio ou
@@ -24,6 +25,8 @@ export type EquipmentSource = {
   accordions?: Accordion[];
   /** Ajustes deste apartamento sobre o modelo (equipamento editado ou acrescentado). */
   patches?: ItemPatches;
+  /** Equipamentos do prédio do apartamento: de onde vem a mídia do editado que segue o prédio. */
+  buildingAccordions?: Accordion[];
 };
 
 /** Só entra na biblioteca o que tem algo pra reaproveitar além do título. */
@@ -36,10 +39,16 @@ export const equipmentKey = (title: string): string => legacyId(title);
 export function collectEquipment(sources: EquipmentSource[]): EquipmentModel[] {
   const best = new Map<string, EquipmentModel>();
   for (const src of sources) {
+    const patch = resolveMainMedia(
+      src.buildingAccordions ?? [],
+      src.patches?.accordions,
+      accordionId,
+      EQUIPMENT_MEDIA,
+    );
     const found: Accordion[] = [
       ...(src.accordions ?? []),
-      ...Object.values(src.patches?.accordions?.edited ?? {}),
-      ...(src.patches?.accordions?.added ?? []),
+      ...Object.values(patch?.edited ?? {}),
+      ...(patch?.added ?? []),
     ];
     for (const raw of found) {
       if (!hasContent(raw)) continue;
@@ -55,13 +64,14 @@ export function collectEquipment(sources: EquipmentSource[]): EquipmentModel[] {
   return [...best.values()].sort((a, b) => a.accordion.title.pt.localeCompare(b.accordion.title.pt, "pt"));
 }
 
-/** Fonte de um apartamento a partir do conteúdo gravado (com ou sem prédio ligado). */
-export function apartmentSource(apt: {
-  label: string;
-  updatedAt: Date;
-  content: unknown;
-  overrides: unknown;
-}): EquipmentSource {
+/**
+ * Fonte de um apartamento a partir do conteúdo gravado. `buildingHome` é A Casa do prédio dele, como
+ * está gravada; sem prédio, nada.
+ */
+export function apartmentSource(
+  apt: { label: string; updatedAt: Date; content: unknown; overrides: unknown },
+  buildingHome?: unknown,
+): EquipmentSource {
   const content = apt.content as Apartment;
   const patches = (apt.overrides as { patches?: ItemPatches } | null)?.patches;
   return {
@@ -69,5 +79,6 @@ export function apartmentSource(apt: {
     updatedAt: apt.updatedAt,
     accordions: content?.home?.accordions ?? [],
     patches,
+    buildingAccordions: (buildingHome as Apartment["home"] | null | undefined)?.accordions ?? [],
   };
 }
