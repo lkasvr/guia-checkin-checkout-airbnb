@@ -69,27 +69,39 @@ async function chooseBuilding(name: string): Promise<ChosenBuilding | null> {
   return { name: trimmed, id: null, template: newBuildingTemplate() };
 }
 
-/** O id do prédio escolhido, criando o que ainda não existe. */
-async function ensureBuilding(building: ChosenBuilding | null): Promise<string | null> {
-  if (!building) return null;
-  if (building.id) return building.id;
+/**
+ * O id do prédio escolhido, criando o que ainda não existe. Recusa se outra
+ * sessão criou o mesmo prédio no meio-tempo: o apartamento foi montado sobre o
+ * modelo de prédio novo, e não sobre o conteúdo dele.
+ */
+async function ensureBuilding(
+  building: ChosenBuilding | null,
+): Promise<{ ok: true; id: string | null } | { ok: false; error: string }> {
+  if (!building) return { ok: true, id: null };
+  if (building.id) return { ok: true, id: building.id };
   const { name, template } = building;
-  const created = await prisma.building.upsert({
-    where: { name },
-    update: {},
-    create: {
-      name,
-      rules: template.rules as object,
-      home: template.home as object,
-      amenities: template.amenities as object,
-      tourism: template.tourism as object,
-      dining: template.dining as object,
-      checkinTemplate: template.checkinTemplate as object,
-      checkoutTemplate: template.checkoutTemplate as object,
-    },
-    select: { id: true },
-  });
-  return created.id;
+  try {
+    const created = await prisma.building.create({
+      data: {
+        name,
+        rules: template.rules as object,
+        home: template.home as object,
+        amenities: template.amenities as object,
+        tourism: template.tourism as object,
+        dining: template.dining as object,
+        checkinTemplate: template.checkinTemplate as object,
+        checkoutTemplate: template.checkoutTemplate as object,
+      },
+      select: { id: true },
+    });
+    return { ok: true, id: created.id };
+  } catch (e) {
+    if ((e as { code?: string }).code !== "P2002") throw e;
+    return {
+      ok: false,
+      error: `O prédio "${name}" acabou de ser criado em outra aba ou sessão. Salve de novo para usar o conteúdo dele.`,
+    };
+  }
 }
 
 /**
@@ -112,13 +124,15 @@ async function apartmentColumns(
   );
   const checked = checkApartmentMedia(record, !!building, previous);
   if (!checked.ok) return checked;
+  const ensured = await ensureBuilding(building);
+  if (!ensured.ok) return ensured;
   return {
     ok: true as const,
     columns: {
       content: checked.row.content as object,
       overrides: checked.row.overrides as object,
       internalNotes: payload.internalNotes || null,
-      buildingId: await ensureBuilding(building),
+      buildingId: ensured.id,
     },
   };
 }
