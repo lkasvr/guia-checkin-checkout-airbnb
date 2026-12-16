@@ -93,9 +93,10 @@ comandos de DDL e sessão.
 
 `npm run auditoria:midia` (`scripts/auditoria-midia/`) lista os vídeos de arquivo
 (`.mp4`, `.webm`, `.mov`) que ainda estão no banco e os links do YouTube com
-problema: privado, apagado, sem permissão de incorporação ou com a orientação
-diferente da guardada. **Só lê**: não grava no banco e não toca no Blob. Sai com
-código 0 quando a auditoria passa, e 1 quando não passa.
+problema: privado, apagado, sem permissão de incorporação, com a orientação
+diferente da guardada ou que não é de um vídeo (playlist, canal, ID cortado).
+**Só lê**: não grava no banco e não toca no Blob. Sai com código 0 quando a
+auditoria passa, e 1 quando não passa.
 
 O padrão é o banco de desenvolvimento, pela `DATABASE_URL_UNPOOLED` do arquivo de
 ambiente local. Produção se escolhe com a URL sem pooler explícita na linha do

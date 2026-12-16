@@ -16,7 +16,7 @@ function formatPlace(place: PlaceInRecord, indent: string): string[] {
 }
 
 const formatLink = ({ id, reason, places }: FlaggedLink): string[] => [
-  `  ${id} · ${reason}`,
+  `  ${id === undefined ? "" : `${id} · `}${reason}`,
   ...places.flatMap((place) => formatPlace(place, "    ")),
 ];
 

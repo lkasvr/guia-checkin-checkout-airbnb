@@ -148,6 +148,52 @@ describe("Auditoria: links do YouTube", () => {
       assert.equal(relatorio.passed, false);
     }
   });
+
+  it("aponta o endereço do YouTube que não é de um vídeo, uma vez por endereço, e não o consulta", () => {
+    const quebrados = [
+      "https://www.youtube.com/playlist?list=PL0123456789",
+      "https://youtu.be/dQw4w9WgXc",
+      `https://www.youtube.com/shorts/${ID}/`,
+    ];
+    for (const link of quebrados) {
+      const records: Records = {
+        apartments: [
+          comTour("101", link),
+          apartamento("102", {}, { patches: { checkin: { added: [{ id: "c9", video: { src: link } }] } } }),
+        ],
+        buildings: [predio("Blend", { home: { accordions: [{ id: "a1", media: link }] } })],
+      };
+      assert.deepEqual(videoIdsOf(records), [], link);
+      const relatorio = auditar(records);
+      temLinha(relatorio, "Links do YouTube com problema: 1");
+      temLinha(
+        relatorio,
+        "Esse link não é de um vídeo do YouTube. Cole o link de um vídeo (link de playlist ou de canal não serve).",
+      );
+      temLinha(relatorio, "apartamento 101 · content.homeVideo");
+      temLinha(relatorio, "apartamento 102 · overrides.patches.checkin.added[0].video.src");
+      temLinha(relatorio, "prédio Blend · home.accordions[0].media");
+      temLinha(relatorio, link);
+      temLinha(
+        relatorio,
+        "A auditoria não passou: 0 vídeos de arquivo, 1 links do YouTube com problema e 0 não conferidos.",
+      );
+      assert.equal(relatorio.passed, false);
+    }
+  });
+
+  it("não aponta a foto no campo de vídeo do cartão nem o canal do YouTube num campo comum", () => {
+    const relatorio = auditar({
+      buildings: [
+        predio("Blend", {
+          // O guia mostra essa foto como banner do cartão.
+          checkinTemplate: { cards: [{ id: "c1", video: { src: "/media/garagem.webp" } }] },
+          dining: { items: [{ id: "d1", title: "Nazo", site: "https://www.youtube.com/@nazo" }] },
+        }),
+      ],
+    });
+    assert.equal(relatorio.passed, true, relatorio.text);
+  });
 });
 
 describe("Auditoria: veredito", () => {

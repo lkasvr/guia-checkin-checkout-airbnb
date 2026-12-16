@@ -61,6 +61,12 @@ export function readYoutubeLink(text: string): VideoLink | Refused {
   return { ok: true, id, url: url.pathname.startsWith("/shorts/") ? shortUrl(id) : landscapeUrl(id) };
 }
 
+/** Se o texto é um endereço do YouTube, de um vídeo ou não: playlist, canal e ID cortado também são. */
+export function isYoutubeAddress(text: string): boolean {
+  const host = parseUrl(text)?.host;
+  return host !== undefined && (host === "youtu.be" || /(^|\.)youtube(-nocookie)?\.com$/.test(host));
+}
+
 /**
  * Endereço da consulta ao oEmbed, o serviço público do YouTube que devolve as medidas de um vídeo
  * ou um código de erro. A pergunta vai sempre na forma `/shorts/`, a única em que a resposta diz se

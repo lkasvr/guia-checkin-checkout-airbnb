@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { oembedUrl, readOembed, readYoutubeLink, type VideoLink } from "@/lib/youtube";
+import { isYoutubeAddress, oembedUrl, readOembed, readYoutubeLink, type VideoLink } from "@/lib/youtube";
 
 const ID = "dQw4w9WgXcQ";
 const NAO_E_VIDEO =
@@ -104,6 +104,33 @@ describe("Link do YouTube: recusa", () => {
       }
     });
   }
+});
+
+describe("Endereço do YouTube", () => {
+  it("reconhece o endereço do YouTube, seja ou não de um vídeo", () => {
+    for (const link of [
+      ...FORMATOS.map(([formato]) => formato),
+      "https://www.youtube.com/playlist?list=PL0123456789ABCDEF",
+      "https://www.youtube.com/@nomedocanal",
+      "https://youtu.be/dQw4w9WgXc",
+      `https://music.youtube.com/watch?v=${ID}`,
+    ]) {
+      assert.equal(isYoutubeAddress(link), true, link);
+    }
+  });
+
+  it("não reconhece outro site, caminho do próprio site nem texto", () => {
+    for (const text of [
+      "",
+      "/media/como-estacionar.mp4",
+      "https://exemplo.com/youtube.com/foto.jpg",
+      "https://youtube.com.exemplo.com/watch",
+      "https://meuyoutube.com/",
+      `veja https://youtu.be/${ID}`,
+    ]) {
+      assert.equal(isYoutubeAddress(text), false, text);
+    }
+  });
 });
 
 describe("Consulta ao oEmbed", () => {
