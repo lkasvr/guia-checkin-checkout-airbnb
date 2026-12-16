@@ -2,8 +2,8 @@ import { isVideoUrl } from "@/lib/miniatura";
 import { readYoutubeLink } from "@/lib/youtube";
 
 /**
- * Os três tipos de um valor de mídia: `youtube` é o link de um Vídeo do guia; `videoFile` é o vídeo
- * de arquivo, que aponta pela extensão para um arquivo no Blob ou no próprio site e espera a troca
+ * Os três tipos de um valor de mídia: `youtube` é o link de um vídeo do YouTube; `videoFile` é o
+ * vídeo de arquivo, que aponta pela extensão para um arquivo no Blob ou no próprio site e espera a troca
  * por um link (ADR 0002); `photo` é todo o resto.
  */
 export type MediaKind = "youtube" | "videoFile" | "photo";
