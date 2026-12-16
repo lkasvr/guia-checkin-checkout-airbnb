@@ -69,10 +69,13 @@ export function YoutubeField({
     latestOnChange.current = onChange;
   });
   // Cada consulta tem um número; a resposta só vale se ele ainda for o último. O valor que muda por
-  // fora também a cancela, mesmo que depois volte a ser o de antes.
+  // fora também a cancela, mesmo que depois volte a ser o de antes, e o campo que sai da tela também.
   const lastCheck = useRef(0);
   useEffect(() => {
-    lastCheck.current++;
+    const counter = lastCheck;
+    return () => {
+      counter.current++;
+    };
   }, [value]);
   const lock: Lock | undefined = entry.checking ? "checking" : entry.error ? "refused" : undefined;
   useEffect(() => {
