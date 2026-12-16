@@ -1,12 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { consultOembed } from "@/lib/oembed";
 import { mediaKind } from "@/lib/mediaKind";
 import { readOembed, readYoutubeLink, youtubeMiniatura } from "@/lib/youtube";
 
 const OEMBED_TIMEOUT_MS = 8_000;
 const OLD_VIDEO = "Vídeo antigo, fora do guia até ser trocado por um link do YouTube";
+
+/** Quantos campos da tela estão à espera da resposta do YouTube, e quem quer saber disso. */
+let checkingCount = 0;
+const listeners = new Set<() => void>();
+function addChecking(change: 1 | -1) {
+  checkingCount += change;
+  listeners.forEach((listener) => listener());
+}
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/**
+ * Se algum link está sendo conferido. O formulário trava o botão de salvar e o da prévia enquanto
+ * isso: o valor ainda é o antigo, e sair da tela o gravaria sem avisar.
+ */
+export function useCheckingLink(): boolean {
+  return useSyncExternalStore(subscribe, () => checkingCount > 0, () => false);
+}
 
 /**
  * O que está acontecendo com o texto do campo. `value` é o valor do formulário quando isso começou:
@@ -29,8 +49,8 @@ export function YoutubeField({
   value: string;
   onChange: (url: string) => void;
 }) {
-  const [stored, setEntry] = useState<Entry>({ value });
-  const entry: Entry = stored.value === value ? stored : { value };
+  const [lastEntry, setEntry] = useState<Entry>({ value });
+  const entry: Entry = lastEntry.value === value ? lastEntry : { value };
 
   // A resposta chega segundos depois: usa o valor e o `onChange` de agora, e não os de quando o link
   // foi colado, que desfariam o que foi editado no meio-tempo.
@@ -39,6 +59,12 @@ export function YoutubeField({
     latest.current = { value, onChange };
   });
   const lastCheck = useRef(0);
+  const checking = !!entry.checking;
+  useEffect(() => {
+    if (!checking) return;
+    addChecking(1);
+    return () => addChecking(-1);
+  }, [checking]);
 
   async function check(text: string) {
     const current = ++lastCheck.current;

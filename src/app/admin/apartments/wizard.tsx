@@ -22,7 +22,7 @@ import {
 } from "@/app/admin/actions";
 import type { Apartment } from "@/data/types";
 import { emptyL } from "@/data/sectionContent";
-import { YoutubeField } from "@/app/admin/youtube-field";
+import { useCheckingLink, YoutubeField } from "@/app/admin/youtube-field";
 import {
   AmenityListEditor,
   CheckinCardsEditor,
@@ -234,6 +234,7 @@ export function ApartmentWizard({
   const [slugTouched, setSlugTouched] = useState(mode === "edit");
   const [intercomTouched, setIntercomTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const checkingLink = useCheckingLink();
   const [pending, startTransition] = useTransition();
   const equipmentLibrary = useEquipmentLibrary();
   const sectionLibrary = useSectionLibrary();
@@ -917,10 +918,10 @@ export function ApartmentWizard({
 
       <button
         onClick={() => setStep(2)}
-        disabled={!form.building || !form.unit || !form.slug}
+        disabled={!form.building || !form.unit || !form.slug || checkingLink}
         className="mt-7 w-full rounded-full bg-ink px-6 py-3 text-[15px] font-bold text-bg disabled:opacity-50"
       >
-        Ver prévia →
+        {checkingLink ? "Conferindo o vídeo…" : "Ver prévia →"}
       </button>
     </div>
   );

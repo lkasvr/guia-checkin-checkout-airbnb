@@ -19,6 +19,7 @@ import {
 } from "@/app/admin/section-editors";
 import type { BuildingTemplate } from "@/data/buildApartmentContent";
 import { formatPhoneBR } from "@/lib/phone";
+import { useCheckingLink } from "@/app/admin/youtube-field";
 import { isVideoUrl } from "@/lib/miniatura";
 import { useEquipmentLibrary } from "@/app/admin/use-equipment-library";
 import { useSectionLibrary } from "@/app/admin/use-section-library";
@@ -125,6 +126,7 @@ export function BuildingEditor({
     }));
   }
   const [error, setError] = useState<string | null>(null);
+  const checkingLink = useCheckingLink();
   const [pending, startTransition] = useTransition();
 
   function copyFrom(section: Section, sourceId: string) {
@@ -442,10 +444,10 @@ export function BuildingEditor({
 
       <button
         onClick={save}
-        disabled={pending || (mode === "create" && !name.trim())}
+        disabled={pending || checkingLink || (mode === "create" && !name.trim())}
         className="mt-7 w-full rounded-full bg-ink px-6 py-3 text-[15px] font-bold text-bg disabled:opacity-60"
       >
-        {pending ? "Salvando…" : mode === "create" ? "Criar prédio" : "Salvar"}
+        {pending ? "Salvando…" : checkingLink ? "Conferindo o vídeo…" : mode === "create" ? "Criar prédio" : "Salvar"}
       </button>
     </div>
   );
