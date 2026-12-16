@@ -168,15 +168,18 @@ export function BuildingEditor({
     setError(null);
     startTransition(async () => {
       try {
-        if (mode === "create") {
-          const created = await createBuilding(name, form);
-          router.push(`/admin/buildings/${created.id}/edit`);
-        } else {
-          await updateBuilding(buildingId!, form, initialUpdatedAt);
-          router.push("/admin");
+        const result =
+          mode === "create"
+            ? await createBuilding(name, form)
+            : await updateBuilding(buildingId!, form, initialUpdatedAt);
+        if (!result.ok) {
+          setError(result.error);
+          return;
         }
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Não foi possível salvar.");
+        router.push(mode === "create" ? `/admin/buildings/${result.id}/edit` : "/admin");
+      } catch {
+        // Só erro inesperado chega aqui, e em produção o texto dele é o genérico do Next.
+        setError("Não foi possível salvar.");
       }
     });
   }
