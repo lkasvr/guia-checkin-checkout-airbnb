@@ -43,7 +43,6 @@ import {
   EQUIPMENT_MEDIA,
   resolveMainMedia,
   withMediaStates,
-  type MainMedia,
 } from "@/data/mainMedia";
 import {
   accordionToContent,
@@ -309,18 +308,18 @@ export function buildItemPatches(
  * check-in/check-out não dá pra saber (o modelo pode ter ganhado o item depois),
  * então o item continua aparecendo.
  *
- * `main`: a mídia principal da lista, quando ela tem uma, é comparada à parte do
- * resto do item (ver `editedFromCopy`).
+ * `editedFrom` devolve o item editado, ou `undefined` se ele é igual ao do modelo. Nas
+ * listas com mídia principal, ela é comparada à parte (ver `editedFromCopy`).
  *
  * Guarda também a ordem em que o apartamento mostrava os itens, quando ela
  * difere da natural (modelo primeiro, depois os próprios).
  */
-function matchPatch<T extends { id?: string }, V = never>(
+function matchPatch<T extends { id?: string }>(
   model: T[],
   own: T[],
   getId: (item: T) => string,
   markRemoved = false,
-  main?: MainMedia<V>,
+  editedFrom = (m: T, item: T): T | undefined => (sameContent(m, item) ? undefined : item),
 ): { edited?: Record<string, T>; removed?: string[]; unmatched: T[]; ownFinal: T[] } {
   const modelIds = uniqueIds(model, getId);
   const byId = new Map(model.map((m, i) => [modelIds[i], m]));
@@ -334,11 +333,11 @@ function matchPatch<T extends { id?: string }, V = never>(
     const m = byId.get(id);
     if (m && !seen.has(id)) {
       seen.add(id);
-      const differs = main ? editedFromCopy(m, item, main) : !sameContent(m, item) && item;
-      if (!differs) {
+      const changed = editedFrom(m, item);
+      if (!changed) {
         ownFinal.push(m);
       } else {
-        const e = { ...differs, id };
+        const e = { ...changed, id };
         edited[id] = e;
         ownFinal.push(e);
       }
@@ -409,7 +408,9 @@ export function legacyToPatches(
     );
     patches.accordions = toPatch(
       building.home.accordions,
-      matchPatch<Accordion>(building.home.accordions, content.home.accordions, accordionId, true, EQUIPMENT_MEDIA),
+      matchPatch<Accordion>(building.home.accordions, content.home.accordions, accordionId, true, (m, item) =>
+        editedFromCopy(m, item, EQUIPMENT_MEDIA),
+      ),
       accordionId,
       true,
     );
@@ -440,7 +441,9 @@ export function legacyToPatches(
   const ciModel = legacyCheckinCopy(building, vars).cards;
   patches.checkin = toPatch(
     ciModel,
-    matchPatch<CheckinCard>(ciModel, content.checkin.cards, cardId, false, CARD_VIDEO),
+    matchPatch<CheckinCard>(ciModel, content.checkin.cards, cardId, false, (m, item) =>
+      editedFromCopy(m, item, CARD_VIDEO),
+    ),
     cardId,
     true,
   );

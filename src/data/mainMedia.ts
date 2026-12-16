@@ -1,5 +1,5 @@
 import type { Accordion, CheckinCard, ItemPatch } from "@/data/types";
-import { deepEqual, diffItems, sameContent, uniqueIds } from "@/data/itemMerge";
+import { deepEqual, diffItems, isEmptyPatch, sameContent, uniqueIds } from "@/data/itemMerge";
 import { accordionFromContent, type AccordionInput, type CheckinCardInput } from "@/data/sectionContent";
 import { readMedia } from "@/lib/mediaKind";
 
@@ -140,8 +140,8 @@ export function withMediaStates<In extends { id?: string; mediaState?: MainMedia
  */
 export function diffItemsWithMedia<
   In extends { id?: string; mediaState?: MainMediaState },
-  Out extends { id?: string },
   Edited extends { id?: string },
+  Out extends Edited,
   V,
 >(
   modelIn: In[],
@@ -158,7 +158,7 @@ export function diffItemsWithMedia<
       Object.entries(previous.edited ?? {}).map(([id, item]) => [id, withoutMedia(item, main)]),
     ),
   };
-  const patch: ItemPatch<Out> =
+  const { edited = {}, ...patch }: ItemPatch<Out> =
     diffItems(
       modelIn.map(rest),
       currentIn.map((cur) => (cur.id && modelById.has(cur.id) ? rest(cur) : cur)),
@@ -166,12 +166,12 @@ export function diffItemsWithMedia<
       previousRest as ItemPatch<Out> | undefined,
     ) ?? {};
 
-  const edited: Record<string, Out> = { ...patch.edited };
   for (const cur of currentIn) {
     const building = cur.id ? modelById.get(cur.id) : undefined;
+    if (!cur.id || !building) continue;
     const content = toContent(cur);
     // Título vazio: `diffItems` já pôs o item entre os removidos.
-    if (!cur.id || !building || !content) continue;
+    if (!content) continue;
     const decision = decide(cur, content, building, main);
     if (decision === undefined && deepEqual(rest(building), rest(cur))) {
       delete edited[cur.id];
@@ -180,9 +180,8 @@ export function diffItemsWithMedia<
       edited[cur.id] = withMedia(item, main, decision);
     }
   }
-  delete patch.edited;
-  if (Object.keys(edited).length) patch.edited = edited;
-  return Object.keys(patch).length ? (patch as unknown as ItemPatch<Out, Edited>) : undefined;
+  const result = Object.keys(edited).length ? { ...patch, edited } : patch;
+  return isEmptyPatch(result) ? undefined : result;
 }
 
 /**
