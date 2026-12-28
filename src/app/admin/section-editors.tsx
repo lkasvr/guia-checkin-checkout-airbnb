@@ -11,6 +11,7 @@ import { equipmentKey, type EquipmentModel } from "@/data/equipmentLibrary";
 import { legacyId, newId } from "@/data/itemMerge";
 import { pickEquipment, setCardVideo, setEquipmentMedia } from "@/data/mainMedia";
 import { SERVICE_CATEGORIES } from "@/data/servicos";
+import type { Accordion } from "@/data/types";
 import {
   amenityKey,
   placeKey,
@@ -941,6 +942,7 @@ export function HomeEditor({
   value,
   onChange,
   equipmentLibrary = [],
+  buildingEquipment = [],
 }: {
   /** Apartamento seguindo o modelo do prédio: texto de apoio e vídeo de A Casa vêm do prédio. */
   lockShared?: boolean;
@@ -948,6 +950,8 @@ export function HomeEditor({
   onChange: (v: HomeValue) => void;
   /** Equipamentos já cadastrados, pra reaproveitar (ver `useEquipmentLibrary`). */
   equipmentLibrary?: EquipmentModel[];
+  /** No apartamento com prédio, os Equipamentos do prédio: a mídia que o item sem mídia própria mostra. */
+  buildingEquipment?: Accordion[];
 }) {
   return (
     <div>
@@ -1062,7 +1066,7 @@ export function HomeEditor({
                 onChange({
                   ...value,
                   accordions: value.accordions.map((x, j) =>
-                    j === i ? pickEquipment(x, m.accordion) : x,
+                    j === i ? pickEquipment(x, m.accordion, buildingEquipment) : x,
                   ),
                 })
               }

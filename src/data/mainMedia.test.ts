@@ -339,11 +339,28 @@ describe("Mídia do Equipamento herdado", () => {
 
   it("escolher na biblioteca: a mídia do escolhido é própria; sem mídia, o item segue o prédio", () => {
     const escolhido: Accordion = { icon: "🔥", title: l("Cooktop", "Cooktop", "Cooktop"), steps: [] };
-    const comMidia = cadastrarComFogao(predio, (a) => pickEquipment(a, { ...escolhido, media: "/media/cooktop.webp" }));
+    const comMidia = cadastrarComFogao(predio, (a) => pickEquipment(a, { ...escolhido, media: "/media/cooktop.webp" }, predio.home.accordions));
     assert.equal(fogaoEditado(comMidia)?.media, "/media/cooktop.webp");
-    const semMidia = cadastrarComFogao(predio, (a) => pickEquipment(removerMidia(a), escolhido));
+    const semMidia = cadastrarComFogao(predio, (a) => pickEquipment(removerMidia(a), escolhido, predio.home.accordions));
     assert.equal(fogaoEditado(semMidia)?.title.pt, "Cooktop");
     assert.ok(!("media" in fogaoEditado(semMidia)!));
+  });
+
+  it("escolhido sem mídia: o campo mostra a do prédio, que o guia mostra, e dá para removê-la", () => {
+    const escolhido: Accordion = { icon: "🔥", title: l("Cooktop", "Cooktop", "Cooktop"), steps: [] };
+    const escolher = (a: AccordionInput) => pickEquipment(a, escolhido, predio.home.accordions);
+    for (const antes of [(a: AccordionInput) => a, removerMidia, (a: AccordionInput) => setEquipmentMedia(a, DO_APARTAMENTO)]) {
+      const form = mudarFogao(mudarFogao(abrirEditor(formulario, predio, "home"), antes), escolher);
+      const noCampo = form.overrideHome!.accordions.find((a) => a.id === FOGAO)!.media;
+      assert.equal(noCampo, "/media/fogao.webp");
+      assert.equal(fogaoNoGuia(guiaDe(gravar(form, predio), predio)).media, noCampo);
+      assert.equal(fogaoEditado(gravar(mudarFogao(form, removerMidia), predio))?.media, null);
+    }
+  });
+
+  it("escolhido sem mídia num Equipamento acrescentado: o campo fica vazio", () => {
+    const escolhido: Accordion = { icon: "📺", title: l("TV", "TV", "TV"), steps: [] };
+    assert.equal(pickEquipment(emptyAccordion(), escolhido, predio.home.accordions).media, "");
   });
 });
 

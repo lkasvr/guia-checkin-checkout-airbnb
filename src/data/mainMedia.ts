@@ -1,5 +1,5 @@
 import type { Accordion, CheckinCard, ItemPatch } from "@/data/types";
-import { deepEqual, diffItems, isEmptyPatch, sameContent, uniqueIds } from "@/data/itemMerge";
+import { accordionId, deepEqual, diffItems, isEmptyPatch, sameContent, uniqueIds } from "@/data/itemMerge";
 import {
   accordionFromContent,
   type AccordionInput,
@@ -240,11 +240,20 @@ export function setEquipmentMedia(equipment: AccordionInput, media: string): Acc
 
 /**
  * Preenche o Equipamento com um da biblioteca. A mídia do escolhido entra como se tivesse sido posta
- * no campo; escolhido sem mídia deixa o item herdado seguindo o prédio.
+ * no campo. Escolhido sem mídia deixa o item seguindo o prédio, e o campo mostra a do Equipamento do
+ * prédio de mesmo id, a que o hóspede vê; `inherited` são os Equipamentos do prédio.
  */
-export function pickEquipment(equipment: AccordionInput, picked: Accordion): AccordionInput {
+export function pickEquipment(
+  equipment: AccordionInput,
+  picked: Accordion,
+  inherited: Accordion[],
+): AccordionInput {
+  const own = picked.media?.trim();
+  const ids = uniqueIds(inherited, accordionId);
+  const building = inherited.find((_, i) => ids[i] === equipment.id);
   return {
     ...accordionFromContent(picked, equipment.id),
-    mediaState: picked.media?.trim() ? "own" : "building",
+    media: own || building?.media || "",
+    mediaState: own ? "own" : "building",
   };
 }

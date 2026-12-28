@@ -711,6 +711,7 @@ export function ApartmentWizard({
         {form.overrideHome && (
           <HomeEditor
             equipmentLibrary={equipmentLibrary}
+            buildingEquipment={previewBuilding?.home.accordions}
             lockShared={hasPreviewBuilding}
             value={form.overrideHome}
             onChange={(v) => set("overrideHome", v)}
