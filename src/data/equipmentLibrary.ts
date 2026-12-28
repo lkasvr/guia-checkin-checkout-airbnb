@@ -1,5 +1,5 @@
 import type { Accordion, Apartment, ItemPatches } from "@/data/types";
-import { accordionId, legacyId } from "@/data/itemMerge";
+import { legacyId } from "@/data/itemMerge";
 import { EQUIPMENT_MEDIA, resolveMainMedia } from "@/data/mainMedia";
 
 /**
@@ -61,7 +61,7 @@ export function apartmentSource(
   const content = apt.content as Apartment;
   const patches = (apt.overrides as { patches?: ItemPatches } | null)?.patches;
   const inherited = (buildingHome as Apartment["home"] | null | undefined)?.accordions ?? [];
-  const patch = resolveMainMedia(inherited, patches?.accordions, accordionId, EQUIPMENT_MEDIA);
+  const patch = resolveMainMedia(inherited, patches?.accordions, EQUIPMENT_MEDIA);
   // Com prédio e Ajustes, o guia não mostra A Casa gravada no conteúdo: é cópia do modo antigo.
   const own = buildingHome !== undefined && patches ? [] : (content?.home?.accordions ?? []);
   return {

@@ -1,7 +1,17 @@
-import type { Accordion, CheckinCard, ItemPatch } from "@/data/types";
-import { accordionId, deepEqual, diffItems, editedItem, sameContent, uniqueIds } from "@/data/itemMerge";
+import type { Accordion, CheckinCard, EditedAccordion, EditedCard, ItemPatch } from "@/data/types";
+import {
+  accordionId,
+  cardId,
+  deepEqual,
+  diffItems,
+  editedItem,
+  sameContent,
+  uniqueIds,
+} from "@/data/itemMerge";
 import {
   accordionFromContent,
+  accordionToContent,
+  cardToContent,
   type AccordionInput,
   type CheckinCardInput,
   type MainMediaState,
@@ -43,48 +53,52 @@ export function isBuildingVideo(own: Video, building: Video | null | undefined):
   return !label || label === building.label.pt.trim();
 }
 
-/** Onde fica a mídia principal de uma lista e como ela se compara com a do prédio. */
-export type MainMedia<V> = {
-  key: "video" | "media";
-  isBlank: (value: V) => boolean;
-  isBuilding: (own: V, building: V | undefined) => boolean;
+type WithId = { id?: string };
+type FormItem = WithId & { mediaState?: MainMediaState };
+
+/**
+ * Uma lista com mídia principal: como identificar e converter os itens, ler e pôr a mídia deles e
+ * compará-la com a do prédio. Só `Edited`, o item editado dos Ajustes, aceita a chave nula; `Item`, o do
+ * prédio e o do guia, não. `Input` é o item do formulário.
+ */
+export type MainMedia<Item extends Edited, Edited extends WithId, Input extends FormItem, Media> = {
+  getId: (item: Edited) => string;
+  toContent: (item: Input) => Item | null;
+  /** A mídia, ou nulo se foi removida; em branco conta como ausente. */
+  read: (item: Edited | Input) => Media | null | undefined;
+  /** O item com esta mídia; sem mídia, sem a chave. */
+  write: (item: Edited, media: Media | undefined) => Item;
+  /** O item com a mídia removida: a chave nula. */
+  remove: (item: Edited) => Edited;
+  /** O item do formulário sem a mídia e sem o estado dela. */
+  clear: (item: Input) => Input;
+  isBuilding: (own: Media, building: Media | null | undefined) => boolean;
 };
-export const CARD_VIDEO: MainMedia<NonNullable<CheckinCard["video"]>> = {
-  key: "video",
-  isBlank: (video) => !video.src.trim(),
+
+type CardVideo = NonNullable<CheckinCard["video"]>;
+export const CARD_VIDEO: MainMedia<CheckinCard, EditedCard, CheckinCardInput, CardVideo> = {
+  getId: cardId,
+  toContent: cardToContent,
+  read: ({ video }) => (video?.src.trim() === "" ? undefined : video),
+  write: ({ video: _old, ...card }, video) => (void _old, video ? { ...card, video } : card),
+  remove: (card) => ({ ...card, video: null }),
+  clear: (card) => ({ ...card, video: undefined, mediaState: undefined }),
   isBuilding: isBuildingVideo,
 };
-export const EQUIPMENT_MEDIA: MainMedia<string> = {
-  key: "media",
-  isBlank: (media) => !media.trim(),
+export const EQUIPMENT_MEDIA: MainMedia<Accordion, EditedAccordion, AccordionInput, string> = {
+  getId: accordionId,
+  toContent: accordionToContent,
+  read: ({ media }) => (media?.trim() === "" ? undefined : media),
+  write: ({ media: _old, ...equipment }, media) => (void _old, media ? { ...equipment, media } : equipment),
+  remove: (equipment) => ({ ...equipment, media: null }),
+  clear: (equipment) => ({ ...equipment, media: undefined, mediaState: undefined }),
   isBuilding: isBuildingEquipmentMedia,
 };
 
-/* ------------------------------------------------------------------ */
-/* Ler e pôr a chave                                                   */
-/* ------------------------------------------------------------------ */
-
-/** O que fica gravado na chave: `undefined` é a chave ausente. */
-type Decision<V> = V | null | undefined;
-
-/** O valor da mídia principal; nulo, vazio ou ausente é `undefined`. */
-function mediaOf<V>(item: object, { key, isBlank }: MainMedia<V>): V | undefined {
-  const value = (item as Record<string, unknown>)[key] as V | null | undefined;
-  return value === undefined || value === null || isBlank(value) ? undefined : value;
-}
-
-/** O item sem a mídia principal e sem o estado dela no formulário. */
-function withoutMedia<T extends object>(item: T, { key }: { key: string }): T {
-  const rest = { ...item } as Record<string, unknown>;
-  delete rest[key];
-  delete rest.mediaState;
-  return rest as T;
-}
-
-/** O item com a chave como foi decidida. */
-function withMedia<T extends object, V>(item: T, main: MainMedia<V>, decision: Decision<V>): T {
-  const rest = withoutMedia(item, main);
-  return decision === undefined ? rest : { ...rest, [main.key]: decision };
+/** Os itens do prédio pelo id com que os Ajustes os citam. */
+function byItemId<T>(model: T[], getId: (item: T) => string): Map<string, T> {
+  const ids = uniqueIds(model, getId);
+  return new Map(model.map((item, i) => [ids[i], item]));
 }
 
 /* ------------------------------------------------------------------ */
@@ -95,35 +109,36 @@ function withMedia<T extends object, V>(item: T, main: MainMedia<V>, decision: D
  * Os Ajustes de uma lista com a mídia principal resolvida, prontos para `mergeItems`: o item editado
  * com a chave ausente recebe a do item do prédio, e o de chave nula sai sem ela.
  */
-export function resolveMainMedia<T extends { id?: string }, E extends { id?: string }, V>(
-  model: T[],
-  patch: ItemPatch<T, E> | undefined,
-  getId: (item: T) => string,
-  main: MainMedia<V>,
-): ItemPatch<T> | undefined {
-  if (!patch?.edited) return patch as ItemPatch<T> | undefined;
-  const ids = uniqueIds(model, getId);
-  const byId = new Map(model.map((item, i) => [ids[i], item]));
-  const edited = Object.entries(patch.edited).map(([id, item]) => {
-    const stored = (item as Record<string, unknown>)[main.key];
-    const source = stored === undefined ? byId.get(id) : item;
-    return [id, withMedia(item, main, source && mediaOf(source, main))];
+export function resolveMainMedia<Item extends Edited, Edited extends WithId, Input extends FormItem, Media>(
+  model: Item[],
+  patch: ItemPatch<Item, Edited> | undefined,
+  main: MainMedia<Item, Edited, Input, Media>,
+): ItemPatch<Item> | undefined {
+  if (!patch) return undefined;
+  const { edited, ...rest } = patch;
+  if (!edited) return rest;
+  const building = byItemId(model, main.getId);
+  const resolved = Object.entries(edited).map(([id, item]): [string, Item] => {
+    const stored = main.read(item);
+    const inherited = building.get(id);
+    const media = stored === undefined && inherited ? main.read(inherited) : stored;
+    return [id, main.write(item, media ?? undefined)];
   });
-  return { ...patch, edited: Object.fromEntries(edited) } as ItemPatch<T>;
+  return { ...rest, edited: Object.fromEntries(resolved) };
 }
 
 /** Os itens do formulário com o estado da mídia principal de cada item herdado. */
-export function withMediaStates<In extends { id?: string; mediaState?: MainMediaState }, T>(
-  items: In[],
-  model: T[],
-  patch: ItemPatch<unknown, object> | undefined,
-  getId: (item: T) => string,
-  { key }: { key: string },
-): In[] {
-  const inherited = new Set(uniqueIds(model, getId));
+export function withMediaStates<Item extends Edited, Edited extends WithId, Input extends FormItem, Media>(
+  items: Input[],
+  model: Item[],
+  patch: ItemPatch<Item, Edited> | undefined,
+  main: MainMedia<Item, Edited, Input, Media>,
+): Input[] {
+  const building = byItemId(model, main.getId);
   return items.map((item) => {
-    if (!item.id || !inherited.has(item.id)) return item;
-    const stored = (patch?.edited?.[item.id] as Record<string, unknown> | undefined)?.[key];
+    if (!item.id || !building.has(item.id)) return item;
+    const edited = patch?.edited?.[item.id];
+    const stored = edited && main.read(edited);
     const mediaState = stored === undefined ? "building" : stored === null ? "removed" : "own";
     return { ...item, mediaState };
   });
@@ -139,46 +154,49 @@ export function withMediaStates<In extends { id?: string; mediaState?: MainMedia
  * o resto é regravado como estava no Ajuste anterior. O item em que nada mais difere segue o prédio
  * por inteiro. Item acrescentado pelo apartamento não passa por aqui: a mídia dele é sempre dele.
  */
-export function diffItemsWithMedia<
-  In extends { id?: string; mediaState?: MainMediaState },
-  Edited extends { id?: string },
-  Out extends Edited,
-  V,
->(
-  modelIn: In[],
-  currentIn: In[],
-  toContent: (item: In) => Out | null,
-  previous: ItemPatch<Out, Edited> | undefined,
-  main: MainMedia<V>,
-): ItemPatch<Out, Edited> | undefined {
+export function diffItemsWithMedia<Item extends Edited, Edited extends WithId, Input extends FormItem, Media>(
+  modelIn: Input[],
+  currentIn: Input[],
+  previous: ItemPatch<Item, Edited> | undefined,
+  main: MainMedia<Item, Edited, Input, Media>,
+): ItemPatch<Item, Edited> | undefined {
+  const { toContent } = main;
   return diffItems(modelIn, currentIn, toContent, previous, (building, cur, prev) => {
-    const decision = decide(cur, toContent(cur), building, main);
-    const buildingRest = withoutMedia(building, main);
-    const rest = withoutMedia(cur, main);
-    if (decision === undefined && deepEqual(buildingRest, rest)) return undefined;
-    const item =
-      editedItem(buildingRest, rest, toContent, prev && withoutMedia(prev, main)) ?? toContent(rest);
-    return item && withMedia(item, main, decision);
+    const media = mediaToStore(building, cur, main);
+    const buildingRest = main.clear(building);
+    const rest = main.clear(cur);
+    if (media === undefined && deepEqual(buildingRest, rest)) return undefined;
+    const prevRest = prev && main.write(prev, undefined);
+    const item = editedItem(buildingRest, rest, toContent, prevRest) ?? toContent(rest);
+    return item && withStoredMedia(item, media, main);
   });
 }
 
 /**
- * A chave de um item herdado. `cur` é o item do formulário, de onde sai a comparação (nele a legenda
- * vazia ainda é vazia), e `content`, o mesmo item como vai ser gravado. Item sem estado, como o que
- * ninguém tocou num editor aberto antes de o prédio ser escolhido ou a cópia do Modo antigo, vale pela
- * mídia que tem.
+ * O que gravar na chave de um item herdado, a partir do formulário: ausente, nulo ou a mídia própria. A
+ * comparação usa o item do formulário, porque nele a legenda vazia ainda é vazia; o que se grava é a
+ * mídia já convertida. Item sem estado, como o que ninguém tocou num editor aberto antes de o prédio
+ * ser escolhido, vale pela mídia que tem.
  */
-function decide<V>(
-  cur: { mediaState?: MainMediaState },
-  content: object | null,
-  building: object,
-  main: MainMedia<V>,
-): Decision<V> {
+function mediaToStore<Item extends Edited, Edited extends WithId, Input extends FormItem, Media>(
+  building: Input,
+  cur: Input,
+  main: MainMedia<Item, Edited, Input, Media>,
+): Media | null | undefined {
   if (cur.mediaState === "removed") return null;
-  const own = mediaOf(cur, main);
-  if (cur.mediaState === "building" || own === undefined) return undefined;
-  if (main.isBuilding(own, mediaOf(building, main))) return undefined;
-  return content ? mediaOf(content, main) : undefined;
+  const own = main.read(cur);
+  if (cur.mediaState === "building" || !own || main.isBuilding(own, main.read(building))) return undefined;
+  const content = main.toContent(cur);
+  return content ? main.read(content) : undefined;
+}
+
+/** O item com a chave como vai ser gravada. */
+function withStoredMedia<Item extends Edited, Edited extends WithId, Input extends FormItem, Media>(
+  item: Edited,
+  media: Media | null | undefined,
+  main: MainMedia<Item, Edited, Input, Media>,
+): Edited {
+  return media === null ? main.remove(item) : main.write(item, media);
 }
 
 /**
@@ -186,15 +204,17 @@ function decide<V>(
  * se ela é igual; senão, o item editado. A cópia sem mídia de um item que no prédio tem vira nula,
  * para o hóspede continuar sem ver o que hoje não vê.
  */
-export function editedFromCopy<T extends object, V>(
-  building: T,
-  copy: T,
-  main: MainMedia<V>,
-): T | undefined {
-  const lost = mediaOf(copy, main) === undefined && mediaOf(building, main) !== undefined;
-  const decision = lost ? null : decide(copy, copy, building, main);
-  const sameRest = sameContent(withoutMedia(building, main), withoutMedia(copy, main));
-  return decision === undefined && sameRest ? undefined : withMedia(copy, main, decision);
+export function editedFromCopy<Item extends Edited, Edited extends WithId, Input extends FormItem, Media>(
+  building: Item,
+  copy: Item,
+  main: MainMedia<Item, Edited, Input, Media>,
+): Edited | undefined {
+  const own = main.read(copy);
+  const inherited = main.read(building);
+  const lost = !own && !!inherited;
+  const media = lost ? null : own && main.isBuilding(own, inherited) ? undefined : own;
+  const sameRest = sameContent(main.write(building, undefined), main.write(copy, undefined));
+  return media === undefined && sameRest ? undefined : withStoredMedia(copy, media, main);
 }
 
 /* ------------------------------------------------------------------ */
@@ -227,8 +247,7 @@ export function pickEquipment(
   inherited: Accordion[],
 ): AccordionInput {
   const own = picked.media?.trim();
-  const ids = uniqueIds(inherited, accordionId);
-  const building = inherited.find((_, i) => ids[i] === equipment.id);
+  const building = byItemId(inherited, accordionId).get(equipment.id ?? "");
   return {
     ...accordionFromContent(picked, equipment.id),
     media: own || building?.media || "",

@@ -33,10 +33,10 @@ export const legacyId = (text: string): string => `t:${norm(text)}`;
 
 export const ruleId = (r: Rule): string => r.id ?? legacyId(r.title.pt);
 export const slideId = (s: Slide): string => s.id ?? legacyId(s.title.pt);
-export const accordionId = (a: Accordion): string => a.id ?? legacyId(a.title.pt);
+export const accordionId = (a: Pick<Accordion, "id" | "title">): string => a.id ?? legacyId(a.title.pt);
 export const amenityId = (a: Amenity): string => a.id ?? legacyId(a.title.pt);
 export const placeId = (p: Place): string => p.id ?? legacyId(p.title);
-export const cardId = (c: CheckinCard): string => c.id ?? legacyId(c.title.pt);
+export const cardId = (c: Pick<CheckinCard, "id" | "title">): string => c.id ?? legacyId(c.title.pt);
 /** Passo de check-out: identificado pelo número ("1", "2"…). */
 export const stepId = (s: Step): string => `n:${s.n}`;
 
