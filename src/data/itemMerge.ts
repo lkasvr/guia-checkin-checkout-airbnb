@@ -139,13 +139,30 @@ export const isEmptyPatch = (p: ItemPatch<unknown> | undefined): boolean =>
     !p.order?.length);
 
 /** Coloca `order` no ajuste só quando a ordem final foge da natural (modelo, depois os acrescentados). */
-export function withOrder<T>(
-  patch: ItemPatch<T>,
+export function withOrder<T, E>(
+  patch: ItemPatch<T, E>,
   finalIds: string[],
   naturalIds: string[],
-): ItemPatch<T> {
+): ItemPatch<T, E> {
   if (!sameIds(finalIds, naturalIds)) patch.order = finalIds;
   return patch;
+}
+
+/**
+ * O item editado de um item do modelo: `undefined` se ele segue o modelo, `null` se ficou inválido
+ * (`toContent` devolve `null`, ex.: título vazio). Se o português não mudou em relação a `previous`, o
+ * Ajuste já gravado, ele fica como estava, com as traduções que tinha.
+ */
+export function editedItem<In extends { id?: string }, Out extends Edited, Edited>(
+  model: In,
+  cur: In,
+  toContent: (item: In) => Out | null,
+  previous: Edited | undefined,
+): Edited | null | undefined {
+  const out = toContent(cur);
+  if (previous && out && samePt(previous, out)) return previous;
+  if (deepEqual(model, cur)) return undefined;
+  return out && { ...out, id: cur.id };
 }
 
 /**
@@ -154,44 +171,44 @@ export function withOrder<T>(
  * "editado" só porque o formulário não guarda as traduções.
  *
  * `toContent` devolve `null` pra item inválido (ex.: título vazio).
+ *
+ * `editedFrom` decide cada item do modelo, com o mesmo retorno de `editedItem`, que é o padrão; as
+ * listas com mídia principal passam a delas (ver `diffItemsWithMedia`).
  */
-export function diffItems<In extends { id?: string }, Out extends { id?: string }>(
+export function diffItems<
+  In extends { id?: string },
+  Out extends Edited,
+  Edited extends { id?: string } = Out,
+>(
   modelIn: In[],
   currentIn: In[],
   toContent: (item: In) => Out | null,
   /** Ajuste já gravado: se o português não mudou, mantém as traduções que ele já tinha. */
-  previous?: ItemPatch<Out>,
-): ItemPatch<Out> | undefined {
+  previous?: ItemPatch<Out, Edited>,
+  editedFrom = (model: In, cur: In, prev: Edited | undefined): Edited | null | undefined =>
+    editedItem(model, cur, toContent, prev),
+): ItemPatch<Out, Edited> | undefined {
   const modelById = new Map(modelIn.map((m) => [m.id, m]));
-  const patch: ItemPatch<Out> = {};
+  const patch: ItemPatch<Out, Edited> = {};
   const kept = new Set<string>();
   const finalIds: string[] = [];
 
   for (const cur of currentIn) {
     const model = cur.id ? modelById.get(cur.id) : undefined;
-    const prevEdited = cur.id ? previous?.edited?.[cur.id] : undefined;
-    const prevAdded = cur.id ? previous?.added?.find((a) => a.id === cur.id) : undefined;
     if (model && cur.id) {
       kept.add(cur.id);
-      const now = prevEdited ? toContent(cur) : null;
-      if (prevEdited && now && samePt(prevEdited, now)) {
-        (patch.edited ??= {})[cur.id] = prevEdited;
-        finalIds.push(cur.id);
+      const edited = editedFrom(model, cur, previous?.edited?.[cur.id]);
+      if (edited === null) {
+        (patch.removed ??= []).push(cur.id);
         continue;
       }
-      if (deepEqual(model, cur)) {
-        finalIds.push(cur.id);
-        continue;
-      }
-      const out = toContent(cur);
-      if (out) {
-        (patch.edited ??= {})[cur.id] = { ...out, id: cur.id };
-        finalIds.push(cur.id);
-      } else (patch.removed ??= []).push(cur.id);
+      if (edited) (patch.edited ??= {})[cur.id] = edited;
+      finalIds.push(cur.id);
     } else {
       const out = toContent(cur);
       if (out) {
         const id = cur.id ?? newId();
+        const prevAdded = previous?.added?.find((a) => a.id === id);
         (patch.added ??= []).push(prevAdded && samePt(prevAdded, out) ? prevAdded : { ...out, id });
         finalIds.push(id);
       }

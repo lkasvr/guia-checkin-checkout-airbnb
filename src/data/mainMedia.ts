@@ -1,5 +1,5 @@
 import type { Accordion, CheckinCard, ItemPatch } from "@/data/types";
-import { accordionId, deepEqual, diffItems, isEmptyPatch, sameContent, uniqueIds } from "@/data/itemMerge";
+import { accordionId, deepEqual, diffItems, editedItem, sameContent, uniqueIds } from "@/data/itemMerge";
 import {
   accordionFromContent,
   type AccordionInput,
@@ -137,7 +137,7 @@ export function withMediaStates<In extends { id?: string; mediaState?: MainMedia
  * `diffItems` para uma lista com mídia principal. O resto de cada item herdado passa pela comparação
  * de sempre, sem a mídia; a chave é decidida à parte, pelo estado do formulário, e vale também quando
  * o resto é regravado como estava no Ajuste anterior. O item em que nada mais difere segue o prédio
- * por inteiro. Item acrescentado pelo apartamento não tem estado: a mídia dele é sempre dele.
+ * por inteiro. Item acrescentado pelo apartamento não passa por aqui: a mídia dele é sempre dele.
  */
 export function diffItemsWithMedia<
   In extends { id?: string; mediaState?: MainMediaState },
@@ -151,38 +151,15 @@ export function diffItemsWithMedia<
   previous: ItemPatch<Out, Edited> | undefined,
   main: MainMedia<V>,
 ): ItemPatch<Out, Edited> | undefined {
-  const modelById = new Map(modelIn.map((m) => [m.id, m]));
-  const rest = (item: In) => withoutMedia(item, main);
-  const previousRest = previous && {
-    ...previous,
-    edited: Object.fromEntries(
-      Object.entries(previous.edited ?? {}).map(([id, item]) => [id, withoutMedia(item, main)]),
-    ),
-  };
-  const { edited = {}, ...patch }: ItemPatch<Out> =
-    diffItems(
-      modelIn.map(rest),
-      currentIn.map((cur) => (cur.id && modelById.has(cur.id) ? rest(cur) : cur)),
-      toContent,
-      previousRest as ItemPatch<Out> | undefined,
-    ) ?? {};
-
-  for (const cur of currentIn) {
-    const building = modelById.get(cur.id);
-    if (!cur.id || !building) continue;
-    const content = toContent(cur);
-    // Título vazio: `diffItems` já pôs o item entre os removidos.
-    if (!content) continue;
-    const decision = decide(cur, content, building, main);
-    if (decision === undefined && deepEqual(rest(building), rest(cur))) {
-      delete edited[cur.id];
-    } else {
-      const item = edited[cur.id] ?? { ...content, id: cur.id };
-      edited[cur.id] = withMedia(item, main, decision);
-    }
-  }
-  const result = Object.keys(edited).length ? { ...patch, edited } : patch;
-  return isEmptyPatch(result) ? undefined : result;
+  return diffItems(modelIn, currentIn, toContent, previous, (building, cur, prev) => {
+    const decision = decide(cur, toContent(cur), building, main);
+    const buildingRest = withoutMedia(building, main);
+    const rest = withoutMedia(cur, main);
+    if (decision === undefined && deepEqual(buildingRest, rest)) return undefined;
+    const item =
+      editedItem(buildingRest, rest, toContent, prev && withoutMedia(prev, main)) ?? toContent(rest);
+    return item && withMedia(item, main, decision);
+  });
 }
 
 /**
@@ -193,14 +170,15 @@ export function diffItemsWithMedia<
  */
 function decide<V>(
   cur: { mediaState?: MainMediaState },
-  content: object,
+  content: object | null,
   building: object,
   main: MainMedia<V>,
 ): Decision<V> {
   if (cur.mediaState === "removed") return null;
   const own = mediaOf(cur, main);
   if (cur.mediaState === "building" || own === undefined) return undefined;
-  return main.isBuilding(own, mediaOf(building, main)) ? undefined : mediaOf(content, main);
+  if (main.isBuilding(own, mediaOf(building, main))) return undefined;
+  return content ? mediaOf(content, main) : undefined;
 }
 
 /**
