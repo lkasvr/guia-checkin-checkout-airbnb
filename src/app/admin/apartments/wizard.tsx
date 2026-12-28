@@ -4,7 +4,12 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Guide from "@/components/Guide";
 import type { ApartmentFormInput, BuildingTemplate } from "@/data/buildApartmentContent";
-import { apartmentPreview, openEditor, type OverridableSection } from "@/data/apartmentPreview";
+import {
+  apartmentPreview,
+  followBuildingMedia,
+  openEditor,
+  type OverridableSection,
+} from "@/data/apartmentPreview";
 import { findBuilding } from "@/data/buildingModel";
 import { slugify } from "@/lib/slug";
 import { isVideoUrl } from "@/lib/miniatura";
@@ -260,6 +265,7 @@ export function ApartmentWizard({
           next.heroImg = b.defaultHeroImg;
         }
         if (b?.defaultFooterImg && !f.footerImg) next.footerImg = b.defaultFooterImg;
+        return followBuildingMedia(next, buildings);
       }
       return next;
     });

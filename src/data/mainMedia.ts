@@ -72,6 +72,8 @@ export type MainMedia<Item extends Edited, Edited extends WithId, Input extends 
   remove: (item: Edited) => Edited;
   /** O item do formulário sem a mídia e sem o estado dela. */
   clear: (item: Input) => Input;
+  /** O item do formulário com a mídia de outro. */
+  copy: (item: Input, from: Input) => Input;
   isBuilding: (own: Media, building: Media | null | undefined) => boolean;
 };
 
@@ -83,6 +85,7 @@ export const CARD_VIDEO: MainMedia<CheckinCard, EditedCard, CheckinCardInput, Ca
   write: ({ video: _old, ...card }, video) => (void _old, video ? { ...card, video } : card),
   remove: (card) => ({ ...card, video: null }),
   clear: (card) => ({ ...card, video: undefined, mediaState: undefined }),
+  copy: (card, { video }) => ({ ...card, video }),
   isBuilding: isBuildingVideo,
 };
 export const EQUIPMENT_MEDIA: MainMedia<Accordion, EditedAccordion, AccordionInput, string> = {
@@ -92,6 +95,7 @@ export const EQUIPMENT_MEDIA: MainMedia<Accordion, EditedAccordion, AccordionInp
   write: ({ media: _old, ...equipment }, media) => (void _old, media ? { ...equipment, media } : equipment),
   remove: (equipment) => ({ ...equipment, media: null }),
   clear: (equipment) => ({ ...equipment, media: undefined, mediaState: undefined }),
+  copy: (equipment, { media }) => ({ ...equipment, media }),
   isBuilding: isBuildingEquipmentMedia,
 };
 
@@ -141,6 +145,19 @@ export function withMediaStates<Item extends Edited, Edited extends WithId, Inpu
     const stored = edited && main.read(edited);
     const mediaState = stored === undefined ? "building" : stored === null ? "removed" : "own";
     return { ...item, mediaState };
+  });
+}
+
+/** Os itens do formulário, com a mídia de cada um que segue o prédio trocada pela do item dele. */
+export function withInheritedMedia<Item extends Edited, Edited extends WithId, Input extends FormItem, Media>(
+  items: Input[],
+  buildingItems: Input[],
+  main: MainMedia<Item, Edited, Input, Media>,
+): Input[] {
+  const building = new Map(buildingItems.map((item) => [item.id, item]));
+  return items.map((item) => {
+    const inherited = item.mediaState === "building" ? building.get(item.id) : undefined;
+    return inherited ? main.copy(item, inherited) : item;
   });
 }
 

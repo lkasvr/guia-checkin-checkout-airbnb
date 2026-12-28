@@ -7,6 +7,7 @@ import {
   type ApartmentFormInput,
 } from "@/data/buildApartmentContent";
 import { findBuilding, type BuildingTemplate } from "@/data/buildingModel";
+import { CARD_VIDEO, EQUIPMENT_MEDIA, withInheritedMedia } from "@/data/mainMedia";
 import { editorValues } from "@/data/patches";
 import {
   amenitiesFromContent,
@@ -34,6 +35,10 @@ export type OverridableSection =
   | "dining"
   | "services";
 
+/** O Prédio da prévia: o cadastrado com este nome, o modelo de prédio novo ou, com o nome vazio, nenhum. */
+const previewBuilding = (name: string, buildings: NamedBuilding[]): BuildingTemplate | null =>
+  name.trim() ? (findBuilding(name, buildings) ?? newBuildingTemplate()) : null;
+
 /**
  * O guia que a prévia do cadastro de apartamento mostra ("Ver prévia →"), igual
  * ao que vai ser gravado, e o prédio com que ele foi montado:
@@ -52,9 +57,7 @@ export function apartmentPreview(
   existingContent: Apartment | undefined,
   buildings: NamedBuilding[],
 ): ApartmentPreview {
-  const building = form.building.trim()
-    ? (findBuilding(form.building, buildings) ?? newBuildingTemplate())
-    : null;
+  const building = previewBuilding(form.building, buildings);
   const { content, overrides } = buildApartmentRecord(form, hostName, existingContent, building);
   return { building, guide: guideContentFromStored(content, building, overrides) };
 }
@@ -103,4 +106,25 @@ export function openEditor<F extends ApartmentFormInput>(
       return guide.checkout ? { ...form, checkoutOverride: checkoutFromContent(guide.checkout) } : form;
     }
   }
+}
+
+/**
+ * O formulário depois de trocar o "Edifício" com os editores abertos: a mídia principal que segue o
+ * prédio passa a ser a do novo, a mesma que a prévia mostra. A própria e a removida ficam, e também a
+ * do item que o novo prédio não tem.
+ */
+export function followBuildingMedia<F extends ApartmentFormInput>(form: F, buildings: NamedBuilding[]): F {
+  const building = previewBuilding(form.building, buildings);
+  if (!building || (!form.overrideHome && !form.checkinOverride)) return form;
+  const ev = editorValues(building, undefined, varsFromInput(form), doorCodeFromInput(form));
+  const next = { ...form };
+  if (form.overrideHome) {
+    const accordions = withInheritedMedia(form.overrideHome.accordions, ev.home.accordions, EQUIPMENT_MEDIA);
+    next.overrideHome = { ...form.overrideHome, accordions };
+  }
+  if (form.checkinOverride) {
+    const cards = withInheritedMedia(form.checkinOverride.cards, ev.checkin.cards, CARD_VIDEO);
+    next.checkinOverride = { ...form.checkinOverride, cards };
+  }
+  return next;
 }

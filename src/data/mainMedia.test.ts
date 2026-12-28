@@ -8,6 +8,7 @@ import {
   type BuildingTemplate,
 } from "@/data/buildApartmentContent";
 import { legacyCheckinCopy } from "@/data/checkinTemplate";
+import { followBuildingMedia } from "@/data/apartmentPreview";
 import { apartmentSource, collectEquipment } from "@/data/equipmentLibrary";
 import { textoNoIdioma } from "@/data/idioma";
 import { pickEquipment, setCardVideo, setEquipmentMedia } from "@/data/mainMedia";
@@ -305,6 +306,45 @@ describe("Editor aberto antes de o prédio ser escolhido", () => {
     const { content } = buildApartmentRecord(removido, "Anfitriã", undefined, null);
     assert.ok(!("video" in content.checkin.cards[0]));
     assert.ok(!("media" in content.home.accordions[0]));
+  });
+});
+
+describe("Prédio trocado com os editores abertos", () => {
+  const OUTRO = "Outro prédio";
+  const outro = predioCom({ video: { src: ARQUIVO, label: LEGENDA } }, { media: "/media/fogao-novo.webp" });
+  const predios = [
+    { ...predio, name: formulario.building },
+    { ...outro, name: OUTRO },
+  ];
+  const aberto = abrirEditor(abrirEditor(formulario, predio, "checkin"), predio, "home");
+  const trocarPredio = (form: ApartmentFormInput, building: string) =>
+    followBuildingMedia({ ...form, building }, predios);
+  const cartao = (form: ApartmentFormInput) => form.checkinOverride!.cards.find((c) => c.id === CARRO)!;
+  const equipamento = (form: ApartmentFormInput) => form.overrideHome!.accordions.find((a) => a.id === FOGAO)!;
+
+  it("a mídia que segue o prédio passa a ser a do novo no campo, igual à do guia", () => {
+    const form = trocarPredio(aberto, OUTRO);
+    const guia = guiaDe(gravar(form, outro), outro);
+    assert.equal(cartao(form).video?.src, ARQUIVO);
+    assert.equal(cartao(form).video?.label.pt, LEGENDA_PREENCHIDA.pt);
+    assert.equal(cartaoNoGuia(guia).video?.src, ARQUIVO);
+    assert.equal(equipamento(form).media, "/media/fogao-novo.webp");
+    assert.equal(fogaoNoGuia(guia).media, "/media/fogao-novo.webp");
+  });
+
+  it("a mídia própria e a removida ficam como estavam", () => {
+    const proprio = trocarPredio(mudarFogao(mudarCartao(aberto, trocarVideo), (a) => setEquipmentMedia(a, "/media/meu.webp")), OUTRO);
+    assert.equal(cartao(proprio).video?.src, DO_APARTAMENTO);
+    assert.equal(equipamento(proprio).media, "/media/meu.webp");
+    const removido = trocarPredio(mudarFogao(mudarCartao(aberto, removerVideo), removerMidia), OUTRO);
+    assert.equal(cartao(removido).video, undefined);
+    assert.equal(equipamento(removido).media, "");
+  });
+
+  it("digitar um nome que ainda não existe não perde a mídia, e voltar ao prédio a mantém", () => {
+    const digitando = trocarPredio(aberto, "Outro pré");
+    assert.equal(cartao(digitando).video?.src, DO_PREDIO);
+    assert.deepEqual(trocarPredio(digitando, formulario.building), aberto);
   });
 });
 
