@@ -1,6 +1,11 @@
 import type { Accordion, CheckinCard, ItemPatch } from "@/data/types";
 import { deepEqual, diffItems, isEmptyPatch, sameContent, uniqueIds } from "@/data/itemMerge";
-import { accordionFromContent, type AccordionInput, type CheckinCardInput } from "@/data/sectionContent";
+import {
+  accordionFromContent,
+  type AccordionInput,
+  type CheckinCardInput,
+  type MainMediaState,
+} from "@/data/sectionContent";
 import { readMedia } from "@/lib/mediaKind";
 
 /**
@@ -9,9 +14,6 @@ import { readMedia } from "@/lib/mediaKind";
  * estados, ditos pela chave (`video` ou `media`): ausente segue o prédio; nula foi removida;
  * preenchida é própria do apartamento. As outras listas e os outros campos não passam por aqui.
  */
-
-/** O estado da mídia principal no formulário: segue o prédio, própria ou removida. */
-export type MainMediaState = "building" | "own" | "removed";
 
 /* ------------------------------------------------------------------ */
 /* A comparação com o prédio                                           */
@@ -72,7 +74,7 @@ function mediaOf<V>(item: object, { key, isBlank }: MainMedia<V>): V | undefined
 }
 
 /** O item sem a mídia principal e sem o estado dela no formulário. */
-function withoutMedia<T extends object, V>(item: T, { key }: MainMedia<V>): T {
+function withoutMedia<T extends object>(item: T, { key }: { key: string }): T {
   const rest = { ...item } as Record<string, unknown>;
   delete rest[key];
   delete rest.mediaState;
@@ -104,20 +106,19 @@ export function resolveMainMedia<T extends { id?: string }, E extends { id?: str
   const byId = new Map(model.map((item, i) => [ids[i], item]));
   const edited = Object.entries(patch.edited).map(([id, item]) => {
     const stored = (item as Record<string, unknown>)[main.key];
-    const building = byId.get(id);
-    const value = stored === undefined ? building && mediaOf(building, main) : mediaOf(item, main);
-    return [id, withMedia(item, main, value)];
+    const source = stored === undefined ? byId.get(id) : item;
+    return [id, withMedia(item, main, source && mediaOf(source, main))];
   });
   return { ...patch, edited: Object.fromEntries(edited) } as ItemPatch<T>;
 }
 
 /** Os itens do formulário com o estado da mídia principal de cada item herdado. */
-export function withMediaStates<In extends { id?: string; mediaState?: MainMediaState }, T, V>(
+export function withMediaStates<In extends { id?: string; mediaState?: MainMediaState }, T>(
   items: In[],
   model: T[],
   patch: ItemPatch<unknown, object> | undefined,
   getId: (item: T) => string,
-  { key }: MainMedia<V>,
+  { key }: { key: string },
 ): In[] {
   const inherited = new Set(uniqueIds(model, getId));
   return items.map((item) => {
@@ -167,7 +168,7 @@ export function diffItemsWithMedia<
     ) ?? {};
 
   for (const cur of currentIn) {
-    const building = cur.id ? modelById.get(cur.id) : undefined;
+    const building = modelById.get(cur.id);
     if (!cur.id || !building) continue;
     const content = toContent(cur);
     // Título vazio: `diffItems` já pôs o item entre os removidos.
@@ -187,7 +188,7 @@ export function diffItemsWithMedia<
 /**
  * A chave de um item herdado. `cur` é o item do formulário, de onde sai a comparação (nele a legenda
  * vazia ainda é vazia), e `content`, o mesmo item como vai ser gravado. Item sem estado, como o de um
- * editor aberto antes de o prédio ser escolhido, vale pela mídia que tem.
+ * editor aberto antes de o prédio ser escolhido ou a cópia do Modo antigo, vale pela mídia que tem.
  */
 function decide<V>(
   cur: { mediaState?: MainMediaState },
@@ -211,10 +212,8 @@ export function editedFromCopy<T extends object, V>(
   copy: T,
   main: MainMedia<V>,
 ): T | undefined {
-  const own = mediaOf(copy, main);
-  const theirs = mediaOf(building, main);
-  const missing = theirs === undefined ? undefined : null;
-  const decision = own === undefined ? missing : main.isBuilding(own, theirs) ? undefined : own;
+  const lost = mediaOf(copy, main) === undefined && mediaOf(building, main) !== undefined;
+  const decision = lost ? null : decide(copy, copy, building, main);
   const sameRest = sameContent(withoutMedia(building, main), withoutMedia(copy, main));
   return decision === undefined && sameRest ? undefined : withMedia(copy, main, decision);
 }

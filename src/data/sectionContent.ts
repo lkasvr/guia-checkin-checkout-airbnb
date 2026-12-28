@@ -11,7 +11,6 @@ import {
   uniqueIds,
 } from "@/data/itemMerge";
 import { inglesDigitado } from "@/data/idioma";
-import type { MainMediaState } from "@/data/mainMedia";
 
 /**
  * Formas de formulário pras seções que viram editáveis tanto no prédio quanto
@@ -73,6 +72,8 @@ export type PlaceInput = {
   tel?: string;
 };
 export type SlideInput = { id?: string; img: string; title: LInput; text: LInput };
+/** O estado da mídia principal de um item herdado: segue o prédio, própria ou removida (ver `mainMedia.ts`). */
+export type MainMediaState = "building" | "own" | "removed";
 export type AccordionInput = {
   id?: string;
   icon: string;
@@ -80,7 +81,7 @@ export type AccordionInput = {
   steps: StepInput[];
   /** Foto ou vídeo do equipamento. */
   media?: string;
-  /** Só em item herdado do prédio: o estado de `media` (ver `mainMedia.ts`). */
+  /** Só em item herdado do prédio: o estado de `media`. */
   mediaState?: MainMediaState;
   diagram?: Accordion["diagram"];
 };
@@ -93,7 +94,7 @@ export type CheckinCardInput = {
   alerts: AlertInput[];
   /** `poster` (miniatura) não tem campo de edição: só é guardado pra não se perder ao salvar. */
   video?: { src: string; label: LInput; poster?: string };
-  /** Só em item herdado do prédio: o estado de `video` (ver `mainMedia.ts`). */
+  /** Só em item herdado do prédio: o estado de `video`. */
   mediaState?: MainMediaState;
 };
 

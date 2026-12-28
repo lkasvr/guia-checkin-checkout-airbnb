@@ -21,12 +21,8 @@ export type EquipmentModel = {
 export type EquipmentSource = {
   label: string;
   updatedAt: Date;
-  /** Equipamentos de A Casa gravados direto no prédio ou no apartamento. */
-  accordions?: Accordion[];
-  /** Ajustes deste apartamento sobre o modelo (equipamento editado ou acrescentado). */
-  patches?: ItemPatches;
-  /** Equipamentos do prédio do apartamento: de onde vem a mídia do editado que segue o prédio. */
-  buildingAccordions?: Accordion[];
+  /** Os equipamentos que o prédio ou o apartamento escreveu, com a mídia que cada um mostra. */
+  accordions: Accordion[];
 };
 
 /** Só entra na biblioteca o que tem algo pra reaproveitar além do título. */
@@ -39,18 +35,7 @@ export const equipmentKey = (title: string): string => legacyId(title);
 export function collectEquipment(sources: EquipmentSource[]): EquipmentModel[] {
   const best = new Map<string, EquipmentModel>();
   for (const src of sources) {
-    const patch = resolveMainMedia(
-      src.buildingAccordions ?? [],
-      src.patches?.accordions,
-      accordionId,
-      EQUIPMENT_MEDIA,
-    );
-    const found: Accordion[] = [
-      ...(src.accordions ?? []),
-      ...Object.values(patch?.edited ?? {}),
-      ...(patch?.added ?? []),
-    ];
-    for (const raw of found) {
+    for (const raw of src.accordions) {
       if (!hasContent(raw)) continue;
       const key = equipmentKey(raw.title.pt);
       const current = best.get(key);
@@ -65,8 +50,9 @@ export function collectEquipment(sources: EquipmentSource[]): EquipmentModel[] {
 }
 
 /**
- * Fonte de um apartamento a partir do conteúdo gravado. `buildingHome` é A Casa do prédio dele, como
- * está gravada; sem prédio, nada.
+ * Fonte de um apartamento a partir do que está gravado: os equipamentos do conteúdo e os que ele
+ * editou ou acrescentou nos Ajustes. `buildingHome` é A Casa do prédio dele, como está gravada, de
+ * onde vem a mídia do editado que segue o prédio; sem prédio, nada.
  */
 export function apartmentSource(
   apt: { label: string; updatedAt: Date; content: unknown; overrides: unknown },
@@ -74,12 +60,13 @@ export function apartmentSource(
 ): EquipmentSource {
   const content = apt.content as Apartment;
   const patches = (apt.overrides as { patches?: ItemPatches } | null)?.patches;
+  const inherited = (buildingHome as Apartment["home"] | null | undefined)?.accordions ?? [];
+  const patch = resolveMainMedia(inherited, patches?.accordions, accordionId, EQUIPMENT_MEDIA);
+  // Com prédio e Ajustes, o guia não mostra A Casa gravada no conteúdo: é cópia do modo antigo.
+  const own = buildingHome !== undefined && patches ? [] : (content?.home?.accordions ?? []);
   return {
     label: apt.label,
     updatedAt: apt.updatedAt,
-    // Com prédio e Ajustes, o guia não mostra A Casa gravada no conteúdo: é cópia do modo antigo.
-    accordions: buildingHome !== undefined && patches ? [] : (content?.home?.accordions ?? []),
-    patches,
-    buildingAccordions: (buildingHome as Apartment["home"] | null | undefined)?.accordions ?? [],
+    accordions: [...own, ...Object.values(patch?.edited ?? {}), ...(patch?.added ?? [])],
   };
 }
