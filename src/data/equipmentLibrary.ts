@@ -1,5 +1,6 @@
 import type { Accordion, Apartment, ItemPatches } from "@/data/types";
 import { legacyId } from "@/data/itemMerge";
+import { EQUIPMENT_MEDIA, resolveMainMedia } from "@/data/mainMedia";
 
 /**
  * Biblioteca de equipamentos: o que já foi escrito em qualquer prédio ou
@@ -20,10 +21,8 @@ export type EquipmentModel = {
 export type EquipmentSource = {
   label: string;
   updatedAt: Date;
-  /** Equipamentos de A Casa gravados direto no prédio ou no apartamento. */
-  accordions?: Accordion[];
-  /** Ajustes deste apartamento sobre o modelo (equipamento editado ou acrescentado). */
-  patches?: ItemPatches;
+  /** Os equipamentos que o prédio ou o apartamento escreveu, com a mídia que cada um mostra. */
+  accordions: Accordion[];
 };
 
 /** Só entra na biblioteca o que tem algo pra reaproveitar além do título. */
@@ -36,12 +35,7 @@ export const equipmentKey = (title: string): string => legacyId(title);
 export function collectEquipment(sources: EquipmentSource[]): EquipmentModel[] {
   const best = new Map<string, EquipmentModel>();
   for (const src of sources) {
-    const found: Accordion[] = [
-      ...(src.accordions ?? []),
-      ...Object.values(src.patches?.accordions?.edited ?? {}),
-      ...(src.patches?.accordions?.added ?? []),
-    ];
-    for (const raw of found) {
+    for (const raw of src.accordions) {
       if (!hasContent(raw)) continue;
       const key = equipmentKey(raw.title.pt);
       const current = best.get(key);
@@ -55,19 +49,28 @@ export function collectEquipment(sources: EquipmentSource[]): EquipmentModel[] {
   return [...best.values()].sort((a, b) => a.accordion.title.pt.localeCompare(b.accordion.title.pt, "pt"));
 }
 
-/** Fonte de um apartamento a partir do conteúdo gravado (com ou sem prédio ligado). */
-export function apartmentSource(apt: {
-  label: string;
-  updatedAt: Date;
-  content: unknown;
-  overrides: unknown;
-}): EquipmentSource {
+/**
+ * Fonte de um apartamento a partir do que está gravado: os equipamentos do conteúdo e os que ele
+ * editou ou acrescentou nos Ajustes. `building` é o prédio dele, de onde vem a mídia do editado que
+ * segue o prédio, ou `null` no apartamento sem prédio. A Casa do prédio pode estar em branco no banco.
+ */
+export function apartmentSource(
+  apt: { label: string; updatedAt: Date; content: unknown; overrides: unknown },
+  building: { home: unknown } | null,
+): EquipmentSource {
   const content = apt.content as Apartment;
   const patches = (apt.overrides as { patches?: ItemPatches } | null)?.patches;
+  const inherited = (building?.home as Apartment["home"] | null | undefined)?.accordions ?? [];
+  const patch = resolveMainMedia(inherited, patches?.accordions, EQUIPMENT_MEDIA);
+  // Com prédio e Ajustes, o guia não mostra A Casa gravada no conteúdo: é cópia do modo antigo.
+  const showsContentHome = !building || !patches;
   return {
     label: apt.label,
     updatedAt: apt.updatedAt,
-    accordions: content?.home?.accordions ?? [],
-    patches,
+    accordions: [
+      ...(showsContentHome ? (content?.home?.accordions ?? []) : []),
+      ...Object.values(patch?.edited ?? {}),
+      ...(patch?.added ?? []),
+    ],
   };
 }

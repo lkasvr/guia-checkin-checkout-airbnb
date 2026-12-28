@@ -162,9 +162,9 @@ export type PortariaOverride = { phone?: string; code?: string };
  * Ajustes de um apartamento sobre a lista do modelo (prédio): o que ele editou,
  * removeu ou acrescentou. Item que não aparece aqui segue o modelo ao vivo.
  */
-export type ItemPatch<T> = {
+export type ItemPatch<T, Edited = T> = {
   /** id do item do modelo → versão editada neste apartamento */
-  edited?: Record<string, T>;
+  edited?: Record<string, Edited>;
   /** ids de itens do modelo que este apartamento tirou */
   removed?: string[];
   /** itens só deste apartamento (vêm depois dos do modelo) */
@@ -173,15 +173,22 @@ export type ItemPatch<T> = {
   order?: string[];
 };
 
+/**
+ * Item editado cuja mídia principal tem três estados: chave ausente segue o prédio, nula foi
+ * removida, preenchida é própria do apartamento (ver `mainMedia.ts`).
+ */
+export type EditedCard = Omit<CheckinCard, "video"> & { video?: CheckinCard["video"] | null };
+export type EditedAccordion = Omit<Accordion, "media"> & { media?: string | null };
+
 export type ItemPatches = {
   rules?: ItemPatch<Rule>;
   slides?: ItemPatch<Slide>;
-  accordions?: ItemPatch<Accordion>;
+  accordions?: ItemPatch<Accordion, EditedAccordion>;
   amenities?: ItemPatch<Amenity>;
   tourism?: ItemPatch<Place>;
   dining?: ItemPatch<Place>;
   services?: ItemPatch<Place>;
-  checkin?: ItemPatch<CheckinCard>;
+  checkin?: ItemPatch<CheckinCard, EditedCard>;
   checkout?: ItemPatch<Step>;
 };
 

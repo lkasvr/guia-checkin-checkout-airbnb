@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { uploadMedia } from "@/lib/upload";
 import { MEDIA_ACCEPT, type MediaAccept } from "@/lib/mediaAccept";
@@ -9,7 +9,9 @@ import type { ReusableVideo } from "@/app/admin/actions";
 import { YoutubeField } from "@/app/admin/youtube-field";
 import { equipmentKey, type EquipmentModel } from "@/data/equipmentLibrary";
 import { legacyId, newId } from "@/data/itemMerge";
+import { pickEquipment, setCardVideo, setEquipmentMedia } from "@/data/mainMedia";
 import { SERVICE_CATEGORIES } from "@/data/servicos";
+import type { Accordion } from "@/data/types";
 import {
   amenityKey,
   placeKey,
@@ -31,7 +33,6 @@ import {
   emptyService,
   emptySlide,
   emptyStep,
-  accordionFromContent,
   type AlertInput,
   type AmenitiesValue,
   type CheckinCardInput,
@@ -119,20 +120,30 @@ export function MediaField({
   const video = value && isVideoUrl(value);
   const field = MEDIA_ACCEPT[accepts];
 
+  // O envio leva segundos. Se o valor mudar por fora nesse meio-tempo ("Remover vídeo"), o arquivo que
+  // chega depois é descartado: ele desfaria o que a pessoa acabou de fazer. Sair do campo ("Ver prévia")
+  // não o descarta.
+  const lastUpload = useRef(0);
+  useEffect(() => {
+    lastUpload.current++;
+  }, [value]);
+
   async function handleFile(file: File | undefined) {
     if (!file) return;
+    const current = ++lastUpload.current;
     setError(null);
     setMiniaturaMissing(false);
     setPending(true);
     try {
       const { url, miniaturaError } = await uploadMedia(file, accepts);
+      if (current !== lastUpload.current) return;
       onChange(url);
       if (miniaturaError) {
         console.warn("Miniatura não gravada:", miniaturaError);
         setMiniaturaMissing(true);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha no upload.");
+      if (current === lastUpload.current) setError(e instanceof Error ? e.message : "Falha no upload.");
     } finally {
       setPending(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -941,6 +952,7 @@ export function HomeEditor({
   value,
   onChange,
   equipmentLibrary = [],
+  buildingEquipment = [],
 }: {
   /** Apartamento seguindo o modelo do prédio: texto de apoio e vídeo de A Casa vêm do prédio. */
   lockShared?: boolean;
@@ -948,6 +960,8 @@ export function HomeEditor({
   onChange: (v: HomeValue) => void;
   /** Equipamentos já cadastrados, pra reaproveitar (ver `useEquipmentLibrary`). */
   equipmentLibrary?: EquipmentModel[];
+  /** No apartamento com prédio, os Equipamentos do prédio: a mídia que o item sem mídia própria mostra. */
+  buildingEquipment?: Accordion[];
 }) {
   return (
     <div>
@@ -1062,7 +1076,7 @@ export function HomeEditor({
                 onChange({
                   ...value,
                   accordions: value.accordions.map((x, j) =>
-                    j === i ? accordionFromContent(m.accordion, x.id) : x,
+                    j === i ? pickEquipment(x, m.accordion, buildingEquipment) : x,
                   ),
                 })
               }
@@ -1078,7 +1092,7 @@ export function HomeEditor({
                 <MediaField
                   value={a.media ?? ""}
                   onChange={(media) =>
-                    onChange({ ...value, accordions: updateAt(value.accordions, i, { media }) })
+                    onChange({ ...value, accordions: updateAt(value.accordions, i, setEquipmentMedia(a, media)) })
                   }
                 />
                 {a.media && (
@@ -1086,7 +1100,7 @@ export function HomeEditor({
                     type="button"
                     className={`${removeCls} mt-1.5`}
                     onClick={() =>
-                      onChange({ ...value, accordions: updateAt(value.accordions, i, { media: "" }) })
+                      onChange({ ...value, accordions: updateAt(value.accordions, i, setEquipmentMedia(a, "")) })
                     }
                   >
                     Remover foto/vídeo
@@ -1339,11 +1353,20 @@ function CheckinCardEditor({
             accepts="video"
             value={card.video?.src ?? ""}
             onChange={(src) =>
-              onChange({ ...card, video: src ? { src, label: card.video?.label ?? emptyL() } : undefined })
+              onChange(setCardVideo(card, src ? { src, label: card.video?.label ?? emptyL() } : undefined))
             }
             reuseOptions={reuseOptions}
-            onReuse={(v) => onChange({ ...card, video: { src: v.src, label: fromL(v.buttonLabel) } })}
+            onReuse={(v) => onChange(setCardVideo(card, { src: v.src, label: fromL(v.buttonLabel) }))}
           />
+          {card.video?.src && (
+            <button
+              type="button"
+              className={`${removeCls} mt-1.5`}
+              onClick={() => onChange(setCardVideo(card, undefined))}
+            >
+              Remover vídeo
+            </button>
+          )}
         </div>
         {card.video?.src && !isVideoUrl(card.video.src) && (
           <div className="mt-2 rounded-xl border border-dashed border-line p-3 text-[13px] text-soft">
@@ -1351,7 +1374,7 @@ function CheckinCardEditor({
             <button
               type="button"
               className="font-semibold text-terra underline underline-offset-2"
-              onClick={() => onChange({ ...card, banner: card.banner || card.video!.src, video: undefined })}
+              onClick={() => onChange({ ...setCardVideo(card, undefined), banner: card.banner || card.video!.src })}
             >
               Usar como foto de banner
             </button>
@@ -1363,7 +1386,7 @@ function CheckinCardEditor({
             label="Legenda do botão de vídeo"
             value={card.video.label}
             placeholder="ex.: ▶ Tutorial em vídeo · como chegar e estacionar"
-            onChange={(label) => onChange({ ...card, video: { ...card.video!, label } })}
+            onChange={(label) => onChange(setCardVideo(card, { ...card.video!, label }))}
           />
         )}
       </div>

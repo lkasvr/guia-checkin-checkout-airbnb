@@ -72,6 +72,8 @@ export type PlaceInput = {
   tel?: string;
 };
 export type SlideInput = { id?: string; img: string; title: LInput; text: LInput };
+/** O estado da mídia principal diante do prédio: segue o prédio, própria ou removida (ver `mainMedia.ts`). */
+export type MainMediaState = "building" | "own" | "removed";
 export type AccordionInput = {
   id?: string;
   icon: string;
@@ -79,6 +81,8 @@ export type AccordionInput = {
   steps: StepInput[];
   /** Foto ou vídeo do equipamento. */
   media?: string;
+  /** O estado de `media`; só vale, ao gravar, em item herdado do prédio. */
+  mediaState?: MainMediaState;
   diagram?: Accordion["diagram"];
 };
 export type CheckinCardInput = {
@@ -90,6 +94,8 @@ export type CheckinCardInput = {
   alerts: AlertInput[];
   /** `poster` (miniatura) não tem campo de edição: só é guardado pra não se perder ao salvar. */
   video?: { src: string; label: LInput; poster?: string };
+  /** O estado de `video`; só vale, ao gravar, em item herdado do prédio. */
+  mediaState?: MainMediaState;
 };
 
 export type RulesValue = { sub: LInput; items: RuleInput[] };
