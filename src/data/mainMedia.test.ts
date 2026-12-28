@@ -452,7 +452,7 @@ describe("Biblioteca de equipamentos: a mídia que o item mostra de fato", () =>
     const { content, patches } = cadastrarComFogao(predio, mudanca);
     const fonte = apartmentSource(
       { label: "Ap 2202", updatedAt: new Date("2026-12-14"), content, overrides: { patches } },
-      predio.home,
+      predio,
     );
     return collectEquipment([fonte])[0].accordion;
   };
@@ -472,8 +472,22 @@ describe("Biblioteca de equipamentos: a mídia que o item mostra de fato", () =>
     const comCopia = { ...content, home: { ...predio.home, accordions: [{ ...fogao, media: "/media/antiga.webp" }] } };
     const fonte = apartmentSource(
       { label: "Ap 2202", updatedAt: new Date("2026-12-14"), content: comCopia, overrides: { patches } },
-      predio.home,
+      predio,
     );
     assert.ok(!("media" in collectEquipment([fonte])[0].accordion));
+  });
+
+  it("sem prédio, ou no Modo antigo, vale A Casa gravada no apartamento", () => {
+    const { content } = gravar(formulario, predio);
+    const apartamento = { label: "Ap 2202", updatedAt: new Date("2026-12-14"), content: { ...content, home: predio.home } };
+    const daCasa = [apartmentSource({ ...apartamento, overrides: { patches: {} } }, null)];
+    daCasa.push(apartmentSource({ ...apartamento, overrides: { home: true } }, predio));
+    for (const fonte of daCasa) assert.deepEqual(fonte.accordions, predio.home.accordions);
+  });
+
+  it("prédio com A Casa em branco no banco: o Equipamento editado vem sem mídia", () => {
+    const { content, patches } = cadastrarComFogao(predio, tituloNovo);
+    const apartamento = { label: "Ap 2202", updatedAt: new Date("2026-12-14"), content, overrides: { patches } };
+    assert.ok(!("media" in apartmentSource(apartamento, { home: null }).accordions[0]));
   });
 });

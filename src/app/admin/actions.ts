@@ -511,14 +511,14 @@ export async function listEquipmentLibrary(): Promise<EquipmentModel[]> {
       select: { label: true, updatedAt: true, content: true, overrides: true, buildingId: true },
     }),
   ]);
-  const homes = new Map(buildings.map((b) => [b.id, b.home]));
+  const buildingById = new Map(buildings.map((b) => [b.id, b]));
   return collectEquipment([
     ...buildings.map((b) => ({
       label: b.name,
       updatedAt: b.updatedAt,
       accordions: (b.home as unknown as Apartment["home"] | null)?.accordions ?? [],
     })),
-    ...apartments.map((apt) => apartmentSource(apt, apt.buildingId ? homes.get(apt.buildingId) : undefined)),
+    ...apartments.map((apt) => apartmentSource(apt, buildingById.get(apt.buildingId ?? "") ?? null)),
   ]);
 }
 

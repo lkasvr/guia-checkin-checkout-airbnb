@@ -51,22 +51,26 @@ export function collectEquipment(sources: EquipmentSource[]): EquipmentModel[] {
 
 /**
  * Fonte de um apartamento a partir do que está gravado: os equipamentos do conteúdo e os que ele
- * editou ou acrescentou nos Ajustes. `buildingHome` é A Casa do prédio dele, como está gravada, de
- * onde vem a mídia do editado que segue o prédio; sem prédio, nada.
+ * editou ou acrescentou nos Ajustes. `building` é o prédio dele, de onde vem a mídia do editado que
+ * segue o prédio, ou `null` no apartamento sem prédio. A Casa do prédio pode estar em branco no banco.
  */
 export function apartmentSource(
   apt: { label: string; updatedAt: Date; content: unknown; overrides: unknown },
-  buildingHome?: unknown,
+  building: { home: unknown } | null,
 ): EquipmentSource {
   const content = apt.content as Apartment;
   const patches = (apt.overrides as { patches?: ItemPatches } | null)?.patches;
-  const inherited = (buildingHome as Apartment["home"] | null | undefined)?.accordions ?? [];
+  const inherited = (building?.home as Apartment["home"] | null | undefined)?.accordions ?? [];
   const patch = resolveMainMedia(inherited, patches?.accordions, EQUIPMENT_MEDIA);
   // Com prédio e Ajustes, o guia não mostra A Casa gravada no conteúdo: é cópia do modo antigo.
-  const own = buildingHome !== undefined && patches ? [] : (content?.home?.accordions ?? []);
+  const showsContentHome = !building || !patches;
   return {
     label: apt.label,
     updatedAt: apt.updatedAt,
-    accordions: [...own, ...Object.values(patch?.edited ?? {}), ...(patch?.added ?? [])],
+    accordions: [
+      ...(showsContentHome ? (content?.home?.accordions ?? []) : []),
+      ...Object.values(patch?.edited ?? {}),
+      ...(patch?.added ?? []),
+    ],
   };
 }
