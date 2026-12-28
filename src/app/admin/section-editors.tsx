@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { uploadMedia } from "@/lib/upload";
 import { MEDIA_ACCEPT, type MediaAccept } from "@/lib/mediaAccept";
@@ -120,20 +120,30 @@ export function MediaField({
   const video = value && isVideoUrl(value);
   const field = MEDIA_ACCEPT[accepts];
 
+  // O envio leva segundos. Se o valor mudar por fora nesse meio-tempo ("Remover vídeo"), o arquivo que
+  // chega depois é descartado: ele desfaria o que a pessoa acabou de fazer. Sair do campo ("Ver prévia")
+  // não o descarta.
+  const lastUpload = useRef(0);
+  useEffect(() => {
+    lastUpload.current++;
+  }, [value]);
+
   async function handleFile(file: File | undefined) {
     if (!file) return;
+    const current = ++lastUpload.current;
     setError(null);
     setMiniaturaMissing(false);
     setPending(true);
     try {
       const { url, miniaturaError } = await uploadMedia(file, accepts);
+      if (current !== lastUpload.current) return;
       onChange(url);
       if (miniaturaError) {
         console.warn("Miniatura não gravada:", miniaturaError);
         setMiniaturaMissing(true);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha no upload.");
+      if (current === lastUpload.current) setError(e instanceof Error ? e.message : "Falha no upload.");
     } finally {
       setPending(false);
       if (inputRef.current) inputRef.current.value = "";
