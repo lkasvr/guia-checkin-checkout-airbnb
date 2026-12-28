@@ -187,8 +187,9 @@ export function diffItemsWithMedia<
 
 /**
  * A chave de um item herdado. `cur` é o item do formulário, de onde sai a comparação (nele a legenda
- * vazia ainda é vazia), e `content`, o mesmo item como vai ser gravado. Item sem estado, como o de um
- * editor aberto antes de o prédio ser escolhido ou a cópia do Modo antigo, vale pela mídia que tem.
+ * vazia ainda é vazia), e `content`, o mesmo item como vai ser gravado. Item sem estado, como o que
+ * ninguém tocou num editor aberto antes de o prédio ser escolhido ou a cópia do Modo antigo, vale pela
+ * mídia que tem.
  */
 function decide<V>(
   cur: { mediaState?: MainMediaState },
@@ -222,18 +223,19 @@ export function editedFromCopy<T extends object, V>(
 /* Os gestos do editor                                                 */
 /* ------------------------------------------------------------------ */
 
-/** O estado depois de um gesto; fora de item herdado não há estado. */
-const stateAfter = (item: { mediaState?: MainMediaState }, state: MainMediaState) =>
-  item.mediaState ? { mediaState: state } : {};
+/*
+ * Cada gesto põe também o estado, em qualquer item: o editor pode ter sido aberto antes de o prédio ser
+ * escolhido, e aí não se sabe quais itens são herdados. Quem grava só lê o estado do item herdado.
+ */
 
 /** Põe um vídeo no cartão, ou muda a legenda dele; sem vídeo, é o "Remover vídeo". */
 export function setCardVideo(card: CheckinCardInput, video: CheckinCardInput["video"]): CheckinCardInput {
-  return { ...card, video, ...stateAfter(card, video ? "own" : "removed") };
+  return { ...card, video, mediaState: video ? "own" : "removed" };
 }
 
 /** Põe a foto ou o vídeo no Equipamento; vazio é o "Remover foto/vídeo". */
 export function setEquipmentMedia(equipment: AccordionInput, media: string): AccordionInput {
-  return { ...equipment, media, ...stateAfter(equipment, media ? "own" : "removed") };
+  return { ...equipment, media, mediaState: media ? "own" : "removed" };
 }
 
 /**
@@ -243,6 +245,6 @@ export function setEquipmentMedia(equipment: AccordionInput, media: string): Acc
 export function pickEquipment(equipment: AccordionInput, picked: Accordion): AccordionInput {
   return {
     ...accordionFromContent(picked, equipment.id),
-    ...stateAfter(equipment, picked.media?.trim() ? "own" : "building"),
+    mediaState: picked.media?.trim() ? "own" : "building",
   };
 }

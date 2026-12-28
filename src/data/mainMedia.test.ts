@@ -280,6 +280,34 @@ describe("Mídia principal fora de item herdado: remover só apaga, nunca grava 
   });
 });
 
+describe("Editor aberto antes de o prédio ser escolhido", () => {
+  const semPredio = { ...formulario, building: "" };
+  const aberto = abrirEditor(abrirEditor(semPredio, predio, "checkin"), predio, "home");
+  // O cartão e o Equipamento do apartamento têm o mesmo id que os do prédio escolhido depois.
+  const cartao = { ...tituloNovo(emptyCard()), id: CARRO };
+  const equipamento = { ...tituloNovo(emptyAccordion()), id: FOGAO, media: "/media/tv.webp" };
+  const removido: ApartmentFormInput = {
+    ...aberto,
+    checkinOverride: { ...aberto.checkinOverride!, cards: [removerVideo(trocarVideo(cartao))] },
+    overrideHome: { ...aberto.overrideHome!, accordions: [removerMidia(equipamento)] },
+  };
+
+  it("com o prédio escolhido depois, a remoção é gravada como nula, e o guia sai sem a mídia dele", () => {
+    const gravado = gravar({ ...removido, building: formulario.building }, predio);
+    assert.equal(cartaoEditado(gravado)?.video, null);
+    assert.equal(fogaoEditado(gravado)?.media, null);
+    const guia = guiaDe(gravado, predio);
+    assert.ok(!("video" in cartaoNoGuia(guia)));
+    assert.ok(!("media" in fogaoNoGuia(guia)));
+  });
+
+  it("sem prédio nenhum, a remoção só apaga a mídia", () => {
+    const { content } = buildApartmentRecord(removido, "Anfitriã", undefined, null);
+    assert.ok(!("video" in content.checkin.cards[0]));
+    assert.ok(!("media" in content.home.accordions[0]));
+  });
+});
+
 describe("Mídia do Equipamento herdado", () => {
   it("editar só o título: o item fica sem a chave, e o guia mostra a mídia do prédio, trocada ou não", () => {
     const gravado = cadastrarComFogao(predio, tituloNovo);
